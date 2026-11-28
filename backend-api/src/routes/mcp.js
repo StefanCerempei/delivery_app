@@ -4,7 +4,7 @@
 // Descriere publică: /.well-known/mcp/server-card.json
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
-import { VEHICLES, SERVICE_FEE_CENTS, RESERVATION_CENTS_PER_MIN, LABOR_CENTS_PER_MIN, getTrip, allPrices, priceLines } from '../pricing.js';
+import { VEHICLES, SERVICE_FEE_CENTS, getTrip, allPrices, priceLines } from '../pricing.js';
 import { inServiceArea, SERVICE_AREA_LABEL } from '../serviceArea.js';
 import { takenSlots } from '../slots.js';
 import { businessTodayUTC, parseDateOnly } from '../time.js';
@@ -97,7 +97,6 @@ async function callTool(name, args = {}, base) {
         return text({
             currency: 'USD',
             paidAtBooking: {
-                reservationFeePerDrivingMinute: usd(RESERVATION_CENTS_PER_MIN),
                 serviceFee: usd(SERVICE_FEE_CENTS),
                 transportation: 'per mile from pickup to drop-off, by vehicle'
             },
@@ -106,8 +105,9 @@ async function callTool(name, args = {}, base) {
                 id,
                 name: v.name,
                 crew: v.crewLabel,
+                reservationFeePerDrivingMinute: usd(v.reservationCentsPerMin),
                 transportationPerMile: usd(v.perMileCents),
-                laborPerMinute: usd(LABOR_CENTS_PER_MIN[v.crew])
+                laborPerMinute: usd(v.laborCentsPerMin)
             }))
         });
     }

@@ -28,7 +28,7 @@ const COMPANY = {
 // Termenii principali ai rezervării, așa cum sunt prezentați clientului (versiunea completă: /terms).
 const TERMS = [
     'Pricing: the booking price (reservation fee for driving time to and from our Dedham base, a service fee and transportation per mile from pickup to destination) is paid at booking. Labor is billed after the job is completed.',
-    'Labor is calculated from the actual time between crew arrival at the pickup and completion of the job at the destination, rounded up to the next 5-minute increment, at the per-minute rate of the booked crew size. Waiting time and access delays during this period are included; crew breaks are not billed.',
+    'Labor is calculated from the actual time between crew arrival at the pickup and completion of the job at the destination, rounded up to the next 5-minute increment, at the per-minute labor rate of the booked service. Waiting time and access delays during this period are included; crew breaks are not billed.',
     'The customer must disclose stairs, elevators, long carries, heavy, fragile or high-value items and access restrictions. Undisclosed conditions may increase labor time.',
     'Free cancellation up to 24 hours before the arrival window. Later cancellations or no-shows may be charged a cancellation fee as described in the Terms of Service.',
     'Liability for loss or damage is limited as described in the Terms of Service; claims must be reported promptly with photos.',

@@ -5,7 +5,7 @@ import crypto from 'node:crypto';
 //   - robots.txt (Content-Signal + Sitemap), sitemap.xml, llms.txt;
 //   - adresele necunoscute răspund 404 real.
 // React înlocuiește conținutul randat aici imediat ce pornește (createRoot), deci vizitatorii văd aplicația normală.
-import { VEHICLES, SERVICE_FEE_CENTS, RESERVATION_CENTS_PER_MIN, LABOR_CENTS_PER_MIN } from './pricing.js';
+import { VEHICLES, SERVICE_FEE_CENTS } from './pricing.js';
 import { SERVICE_AREA_LABEL } from './serviceArea.js';
 
 /** Datele firmei (aceleași ca în frontend-client/src/data/company.js). */
@@ -55,7 +55,7 @@ const licenses = `U.S. DOT No. ${COMPANY.usdot} • MC No. ${COMPANY.mc} • MA 
 
 const vehicleLines = () =>
     Object.values(VEHICLES).map(
-        (v) => `${v.name} — ${v.crewLabel}; transportation ${usd(v.perMileCents)}/mile; labor ${usd(LABOR_CENTS_PER_MIN[v.crew])}/min`
+        (v) => `${v.name} — ${v.crewLabel}; reservation ${usd(v.reservationCentsPerMin)} per driving minute; transportation ${usd(v.perMileCents)}/mile; labor ${usd(v.laborCentsPerMin)}/min`
     );
 
 /**
@@ -110,7 +110,7 @@ function pages() {
                 {
                     heading: 'Pricing',
                     paragraphs: [
-                        `Paid at booking: reservation fee (${usd(RESERVATION_CENTS_PER_MIN)} per minute of driving to the pickup and back from the drop-off), a ${usd(SERVICE_FEE_CENTS)} service fee and transportation per mile. Labor is billed after the job, per minute, by crew size.`
+                        `Paid at booking: a reservation fee per minute of driving to the pickup and back from the drop-off, a ${usd(SERVICE_FEE_CENTS)} service fee and transportation per mile — rates depend on the vehicle. Labor is billed after the job, per minute, in 5-minute increments.`
                     ],
                     list: vehicleLines()
                 },
@@ -498,7 +498,7 @@ export function llmsTxt(base) {
         '',
         '## Pricing',
         '',
-        `- Reservation fee: ${usd(RESERVATION_CENTS_PER_MIN)} per minute of driving (to the pickup and back from the drop-off), paid at booking`,
+        `- Reservation fee: per minute of driving (to the pickup and back from the drop-off), by vehicle, paid at booking`,
         `- Service fee: ${usd(SERVICE_FEE_CENTS)} per booking, paid at booking`,
         ...vehicleLines().map((l) => `- ${l}`),
         '',

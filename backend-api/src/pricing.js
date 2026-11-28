@@ -1,10 +1,10 @@
 // Prețul se calculează DOAR aici, pe server. Ce trimite browserul nu contează.
 //
 // Specificația RELOQ (secțiunea 3) — patru componente, fiecare afișată separat, în USD:
-//   3.1 Reservation Fee  (la rezervare) = (minute garaj → pickup + minute destinație → garaj) × $2.10
+//   3.1 Reservation Fee  (la rezervare) = (minute garaj → pickup + minute destinație → garaj) × tariful de rezervare al vehiculului
 //   3.2 Service Fee      (la rezervare) = $29 fix, o dată pe rezervare
 //   3.3 Transportation   (la rezervare) = mile pickup → destinație × tariful pe milă al vehiculului
-//   3.4 Labor            (după job)     = minute reale de la sosirea echipei la pickup până la final × tariful echipei
+//   3.4 Labor            (după job)     = minute reale de la sosirea echipei la pickup până la final × tariful de manoperă al vehiculului
 // Toate sumele sunt în cenți (fără erori de virgulă mobilă).
 
 // Parcarea RELOQ: originea cursei de ducere și destinația cursei de întoarcere.
@@ -15,19 +15,20 @@ export const GARAGE = {
     lng: Number(process.env.GARAGE_LNG) || -71.1744
 };
 
-export const RESERVATION_CENTS_PER_MIN = 210; // $2.10 / minut de condus
 export const SERVICE_FEE_CENTS = 2900; // $29.00 / rezervare
 
-// Manopera: tarif pe minut în funcție de numărul de muncitori.
-export const LABOR_CENTS_PER_MIN = { 1: 120, 2: 215, 3: 310 };
+// Tarifele RELOQ (din 28 nov 2026), pe vehicul, în cenți:
+//   reservationCentsPerMin — taxa de rezervare pe minut de condus (garaj → pickup + destinație → garaj)
+//   perMileCents           — transportul pe milă (pickup → destinație)
+//   laborCentsPerMin       — manopera pe minut, facturată după job (rotunjit în sus la 5 minute)
 
 // Cele 5 opțiuni. Id-urile = frontend-client/src/data/vehicles.js.
 export const VEHICLES = {
-    courier: { name: 'Courier', crew: 1, crewLabel: '1 mover + standard vehicle', perMileCents: 190 },
-    van_solo: { name: 'Van – Solo', crew: 1, crewLabel: '1 mover + van', perMileCents: 220 },
-    van_team: { name: 'Van – Team', crew: 2, crewLabel: '2 movers + van', perMileCents: 280 },
-    truck: { name: 'Moving Truck', crew: 2, crewLabel: '2 movers + box truck (12–20 ft)', perMileCents: 340 },
-    large_truck: { name: 'Large Moving Truck', crew: 3, crewLabel: '3 movers + 26 ft truck', perMileCents: 480 }
+    courier: { name: 'Courier', crew: 1, crewLabel: '1 mover + standard vehicle', reservationCentsPerMin: 90, perMileCents: 190, laborCentsPerMin: 75 },
+    van_solo: { name: 'Van – Solo', crew: 1, crewLabel: '1 mover + van', reservationCentsPerMin: 120, perMileCents: 220, laborCentsPerMin: 95 },
+    van_team: { name: 'Van – Team', crew: 2, crewLabel: '2 movers + van', reservationCentsPerMin: 150, perMileCents: 280, laborCentsPerMin: 195 },
+    truck: { name: 'Moving Truck', crew: 2, crewLabel: '2 movers + box truck (12–20 ft)', reservationCentsPerMin: 200, perMileCents: 340, laborCentsPerMin: 225 },
+    large_truck: { name: 'Large Moving Truck', crew: 3, crewLabel: '3 movers + 26 ft truck', reservationCentsPerMin: 250, perMileCents: 480, laborCentsPerMin: 315 }
 };
 
 export const MAX_DISTANCE_MILES = 300;
@@ -114,7 +115,7 @@ export function priceFor(vehicleId, trip) {
     if (!vehicle) throw new Error(`Vehicul necunoscut: ${vehicleId}`);
 
     const reservationMins = trip.outboundMins + trip.returnMins;
-    const reservationFeeCents = reservationMins * RESERVATION_CENTS_PER_MIN;
+    const reservationFeeCents = reservationMins * vehicle.reservationCentsPerMin;
     const serviceFeeCents = SERVICE_FEE_CENTS;
     const transportationCents = Math.round(trip.distanceMiles * vehicle.perMileCents);
 
@@ -124,7 +125,8 @@ export function priceFor(vehicleId, trip) {
         serviceFeeCents,
         transportationCents,
         totalCents: reservationFeeCents + serviceFeeCents + transportationCents, // plătit la rezervare
-        laborCentsPerMin: LABOR_CENTS_PER_MIN[vehicle.crew], // facturat după job
+        laborCentsPerMin: vehicle.laborCentsPerMin, // facturat după job
+        reservationCentsPerMin: vehicle.reservationCentsPerMin,
         crew: vehicle.crew,
         perMileCents: vehicle.perMileCents,
         outboundMins: trip.outboundMins,
@@ -150,7 +152,7 @@ export function priceLines(p) {
             {
                 key: 'reservation',
                 label: 'Reservation fee',
-                detail: `${p.outboundMins + p.returnMins} min driving to/from our Dedham base × ${usd(RESERVATION_CENTS_PER_MIN)}/min`,
+                detail: `${p.outboundMins + p.returnMins} min driving to/from our Dedham base × ${usd(p.reservationCentsPerMin)}/min`,
                 amount: p.reservationFeeCents / 100
             },
             { key: 'service', label: 'Service fee', detail: 'Once per booking', amount: p.serviceFeeCents / 100 },
