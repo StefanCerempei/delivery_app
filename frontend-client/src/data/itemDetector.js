@@ -43,8 +43,29 @@ export const EXTRA_ITEMS = [
     { id: 'motorcycle', label: 'Motorcycle / scooter', emoji: '🏍️', size: 10, special: true },
     { id: 'kayak', label: 'Kayak / canoe', emoji: '🛶', size: 5 },
     { id: 'piano_keyboard', label: 'Keyboard (digital piano)', emoji: '🎹', size: 2 },
-    { id: 'shelving', label: 'Shelving unit', emoji: '📚', size: 3 }
+    { id: 'shelving', label: 'Shelving unit', emoji: '📚', size: 3 },
+    { id: 'dog_house', label: 'Dog house', emoji: '🐶', size: 4 },
+    { id: 'pet_crate', label: 'Pet crate / bed', emoji: '🐾', size: 2 },
+    { id: 'shed', label: 'Storage shed (small)', emoji: '🏚️', size: 10, special: true },
+    { id: 'trampoline', label: 'Trampoline', emoji: '🤸', size: 6 },
+    { id: 'playset', label: 'Kids playset', emoji: '🛝', size: 6 },
+    { id: 'stroller', label: 'Stroller', emoji: '👶', size: 1.5 },
+    { id: 'high_chair', label: 'High chair', emoji: '🪑', size: 1 },
+    { id: 'tv_mount', label: 'Wall-mounted TV', emoji: '📺', size: 2 },
+    { id: 'air_conditioner', label: 'Air conditioner', emoji: '❄️', size: 2 },
+    { id: 'water_heater', label: 'Water heater', emoji: '🔥', size: 4, special: true },
+    { id: 'generator', label: 'Generator', emoji: '⚡', size: 3 },
+    { id: 'snowblower', label: 'Snow blower', emoji: '❄️', size: 4 },
+    { id: 'guitar', label: 'Guitar / instrument', emoji: '🎸', size: 1 },
+    { id: 'drum_set', label: 'Drum set', emoji: '🥁', size: 4 }
 ];
+
+/** Obiect necunoscut scris de client („1 dog bed”): intră în listă cu un volum mediu. */
+export const CUSTOM_SIZE = 3;
+export const customItem = (name) => {
+    const label = name.replace(/\s+/g, ' ').trim().replace(/^./, (c) => c.toUpperCase()).slice(0, 40);
+    return { id: `custom:${label.toLowerCase()}`, label, emoji: '📦', size: CUSTOM_SIZE, custom: true };
+};
 
 // Sinonime (fără plural; pluralul -s / -es / -ies e acceptat automat) → id din grilă sau din EXTRA_ITEMS.
 // Expresiile mai lungi au prioritate („grand piano” înaintea lui „piano”).
@@ -196,7 +217,32 @@ const SYNONYMS = {
     motorcycle: 'motorcycle',
     scooter: 'motorcycle',
     kayak: 'kayak',
-    canoe: 'kayak'
+    canoe: 'kayak',
+    'dog house': 'dog_house',
+    doghouse: 'dog_house',
+    kennel: 'pet_crate',
+    'dog crate': 'pet_crate',
+    'dog bed': 'pet_crate',
+    'pet bed': 'pet_crate',
+    'cat bed': 'pet_crate',
+    'pet crate': 'pet_crate',
+    'cat tree': 'pet_crate',
+    shed: 'shed',
+    trampoline: 'trampoline',
+    swingset: 'playset',
+    'swing set': 'playset',
+    playset: 'playset',
+    stroller: 'stroller',
+    'high chair': 'high_chair',
+    'air conditioner': 'air_conditioner',
+    'ac unit': 'air_conditioner',
+    'water heater': 'water_heater',
+    generator: 'generator',
+    'snow blower': 'snowblower',
+    snowblower: 'snowblower',
+    guitar: 'guitar',
+    'drum set': 'drum_set',
+    drum: 'drum_set'
 };
 
 const UNITS = new Set(['inch', 'inches', 'in', 'ft', 'foot', 'feet', 'lb', 'lbs', 'pound', 'pounds', 'kg', 'cm', 'gallon', 'gallons', 'seater', 'seat', 'drawer', 'door']);
@@ -258,5 +304,34 @@ export function detectItems(text) {
         }
         found.set(match.id, (found.get(match.id) || 0) + qty);
     }
-    return [...found.entries()].map(([id, qty]) => ({ id, qty }));
+    const out = [...found.entries()].map(([id, qty]) => ({ id, qty }));
+
+    // Ce n-a fost recunoscut, dar arată ca un obiect cu cantitate („1 dog bed”, „two big planters”) → obiect propriu
+    const STOP = new Set(['floor', 'floors', 'stair', 'stairs', 'step', 'steps', 'flight', 'flights', 'minute', 'minutes', 'hour', 'hours', 'pm', 'am', 'mile', 'miles', 'block', 'blocks', 'car', 'cars', 'kid', 'kids', 'people', 'person', 'dog', 'dogs', 'cat', 'cats', 'day', 'days', 'week', 'weeks', 'bedroom', 'bedrooms', 'room', 'rooms', 'apartment', 'unit', 'elevator', 'parking', 'spot', 'way', 'time', 'lot', 'bit', 'little', 'few', 'more', 'other']);
+    const FILLER = new Set(['big', 'small', 'large', 'medium', 'heavy', 'old', 'new', 'wooden', 'metal', 'glass', 'very', 'really', 'of', 'the', 'my']);
+    const segments = String(text || '').toLowerCase().split(/[,;.\n+&]|\band\b|\bplus\b/);
+    for (const seg of segments) {
+        const words = seg.replace(/[^a-z0-9\s-]/g, ' ').split(/\s+/).filter(Boolean);
+        if (!words.length) continue;
+        const first = words[0];
+        let qty = /^\d{1,3}$/.test(first) ? Number(first) : NUMBER_WORDS[first];
+        if (!qty || qty > 200) continue;
+        const rest = words.slice(1).filter((w) => !FILLER.has(w));
+        if (!rest.length || rest.length > 3 || rest.some((w) => /\d/.test(w) || UNITS.has(w))) continue;
+        if (rest.some((w) => STOP.has(w) || STOP.has(singular(w)))) continue;
+        // deja recunoscut în acest segment?
+        if (detectKnown(seg)) continue;
+        const name = rest.map((w, i) => (i === rest.length - 1 && qty > 1 ? singular(w) : w)).join(' ');
+        if (name.length < 3) continue;
+        const item = customItem(name);
+        const prev = out.find((o) => o.id === item.id);
+        if (prev) prev.qty += qty;
+        else out.push({ id: item.id, qty, custom: item });
+    }
+    return out;
 }
+
+const detectKnown = (seg) => {
+    const toks = seg.replace(/[^a-z0-9\s-]/g, ' ').replace(/-/g, ' ').split(/\s+/).filter(Boolean).map(singular);
+    return PHRASES.some(({ words }) => toks.some((_, i) => words.every((w, k) => toks[i + k] === singular(w))));
+};

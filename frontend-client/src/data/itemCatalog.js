@@ -83,7 +83,7 @@ export const BY_ID = Object.fromEntries([...ALL_ITEMS, ...EXTRA_ITEMS].map((it) 
 
 /** Volumul total estimat (unități) pentru lista de obiecte selectate [{ id, qty }]. */
 export function totalSize(items = []) {
-    return items.reduce((sum, it) => sum + (BY_ID[it.id]?.size || 0) * (it.qty || 0), 0);
+    return items.reduce((sum, it) => sum + (BY_ID[it.id]?.size || it.size || 0) * (it.qty || 0), 0);
 }
 
 // Vehiculele, de la cel mic la cel mare, cu pragul maxim de volum pe care îl acoperă.
@@ -107,6 +107,6 @@ export function recommendVehicle(items = []) {
 export function itemsToText(items = []) {
     return items
         .filter((it) => it.qty > 0)
-        .map((it) => `${it.qty}× ${BY_ID[it.id]?.label || it.id}`)
+        .map((it) => `${it.qty}× ${BY_ID[it.id]?.label || it.label || it.id}`)
         .join(', ');
 }

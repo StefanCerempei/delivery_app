@@ -33,10 +33,16 @@ const Step4Items = () => {
     const shuffledDeck = useMemo(() => shuffled(ALL_ITEMS), []);
     // Obiectele adăugate din notițe (inclusiv cele care nu sunt în grilă: pian, seif…) apar primele în listă
     const [pinnedIds, setPinnedIds] = useState(() => (bookingData.items || []).filter((it) => !ALL_ITEMS.some((a) => a.id === it.id)).map((it) => it.id));
+    // Obiectele proprii (scrise de client, necunoscute) — id „custom:…”
+    const [customDefs, setCustomDefs] = useState(() =>
+        Object.fromEntries((bookingData.items || []).filter((it) => String(it.id).startsWith('custom:')).map((it) => [it.id, { id: it.id, label: it.label, emoji: '📦', size: it.size }]))
+    );
+    const lookup = (id) => BY_ID[id] || customDefs[id];
     const deck = useMemo(() => {
-        const pinned = pinnedIds.map((id) => BY_ID[id]).filter(Boolean);
+        const pinned = pinnedIds.map((id) => lookup(id)).filter(Boolean);
         return [...pinned, ...shuffledDeck.filter((it) => !pinnedIds.includes(it.id))];
-    }, [pinnedIds, shuffledDeck]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [pinnedIds, shuffledDeck, customDefs]);
 
     // Detectorul: ce a scris clientul în notițe și nu e încă bifat (sau e bifat cu o cantitate mai mică)
     const [debouncedNotes, setDebouncedNotes] = useState(notes);
@@ -45,15 +51,16 @@ const Step4Items = () => {
         return () => clearTimeout(t);
     }, [notes]);
     const suggestions = useMemo(
-        () => detectItems(debouncedNotes).filter((d) => BY_ID[d.id] && (items.find((it) => it.id === d.id)?.qty || 0) < d.qty),
+        () => detectItems(debouncedNotes).filter((d) => (BY_ID[d.id] || d.custom) && (items.find((it) => it.id === d.id)?.qty || 0) < d.qty),
         [debouncedNotes, items]
     );
     const addSuggestions = () => {
         setPinnedIds((prev) => [...suggestions.map((d) => d.id).filter((id) => !prev.includes(id)), ...prev]);
+        setCustomDefs((prev) => ({ ...prev, ...Object.fromEntries(suggestions.filter((d) => d.custom).map((d) => [d.id, d.custom])) }));
         setItems((prev) => {
             let next = [...prev];
             for (const d of suggestions) {
-                const item = BY_ID[d.id];
+                const item = BY_ID[d.id] || d.custom;
                 const existing = next.find((it) => it.id === d.id);
                 if (existing) next = next.map((it) => (it.id === d.id ? { ...it, qty: Math.max(it.qty, d.qty) } : it));
                 else next.push({ id: item.id, label: item.label, size: item.size, qty: d.qty });
@@ -76,12 +83,25 @@ const Step4Items = () => {
         });
     };
 
+    // Ce a scris clientul în notițe intră automat în listă la continuare (chiar dacă n-a apăsat „Add”)
+    const withSuggestions = () => {
+        let next = [...items];
+        for (const d of suggestions) {
+            const item = BY_ID[d.id] || d.custom;
+            const existing = next.find((it) => it.id === d.id);
+            if (existing) next = next.map((it) => (it.id === d.id ? { ...it, qty: Math.max(it.qty, d.qty) } : it));
+            else next.push({ id: item.id, label: item.label, size: item.size, qty: d.qty });
+        }
+        return next;
+    };
+
     const handleContinue = () => {
-        if (totalCount === 0) return;
+        const finalItems = withSuggestions();
+        if (finalItems.length === 0) return;
         updateBookingData({
-            items,
+            items: finalItems,
             itemsNotes: notes.trim(),
-            itemsDescription: buildDescription(items, notes),
+            itemsDescription: buildDescription(finalItems, notes),
             vehicle: null,
             priceEstimate: null
         });
@@ -150,7 +170,7 @@ const Step4Items = () => {
                         <div className="item-detect-text">
                             <strong>We found in your notes:</strong>
                             <span>
-                                {suggestions.map((d) => `${d.qty}× ${BY_ID[d.id].label}`).join(', ')}
+                                {suggestions.map((d) => `${d.qty}× ${(BY_ID[d.id] || d.custom).label}`).join(', ')}
                             </span>
                         </div>
                         <button type="button" className="item-detect-add" onClick={addSuggestions}>
@@ -169,8 +189,8 @@ const Step4Items = () => {
             <PhotoUploader photos={photos} onChange={setPhotos} />
 
             <div className="step-footer">
-                <Button onClick={handleContinue} disabled={totalCount === 0}>
-                    {totalCount === 0 ? 'Add at least one item' : 'See recommended vehicle →'}
+                <Button onClick={handleContinue} disabled={totalCount === 0 && suggestions.length === 0}>
+                    {totalCount === 0 && suggestions.length === 0 ? 'Add at least one item' : 'See recommended vehicle →'}
                 </Button>
             </div>
             <div className="step-notes">
