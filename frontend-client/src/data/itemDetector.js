@@ -781,6 +781,14 @@ export function detectItems(text) {
 
     // Ce n-a fost recunoscut, dar arată ca un obiect cu cantitate („1 dog bed”, „two big planters”) → obiect propriu
     const STOP = new Set(['floor', 'floors', 'stair', 'stairs', 'step', 'steps', 'flight', 'flights', 'minute', 'minutes', 'hour', 'hours', 'pm', 'am', 'mile', 'miles', 'block', 'blocks', 'car', 'cars', 'kid', 'kids', 'people', 'person', 'dog', 'dogs', 'cat', 'cats', 'day', 'days', 'week', 'weeks', 'bedroom', 'bedrooms', 'room', 'rooms', 'apartment', 'unit', 'elevator', 'parking', 'spot', 'way', 'time', 'lot', 'bit', 'little', 'few', 'more', 'other']);
+    // Cuvinte de notițe (acces, instrucțiuni): un segment cu ele nu e un obiect
+    const NOTE_WORDS = new Set(['driveway', 'street', 'road', 'gate', 'code', 'parking', 'park', 'elevator', 'stair', 'stairs', 'floor', 'walk', 'long', 'narrow',
+        'steep', 'fragile', 'careful', 'disassembly', 'disassemble', 'assembly', 'assemble', 'wrap', 'wrapped', 'packed', 'pack', 'packing', 'call', 'text',
+        'please', 'thanks', 'thank', 'wait', 'arrive', 'arrival', 'early', 'late', 'before', 'after', 'need', 'needs', 'want', 'have', 'has', 'is', 'are',
+        'be', 'will', 'can', 'only', 'also', 'just', 'hi', 'hello', 'note', 'notes', 'access', 'door', 'entrance', 'back', 'front', 'side', 'lot', 'building',
+        'apartment', 'apt', 'unit', 'suite', 'house', 'home', 'condo', 'basement', 'attic', 'garage', 'yard', 'nothing', 'none', 'no', 'yes', 'not', 'dont',
+        'it', 'they', 'we', 'i', 'me', 'us', 'you', 'there', 'here', 'from', 'to', 'at', 'in', 'on', 'for', 'with', 'heavy', 'stuff', 'things', 'items',
+        'item', 'everything', 'misc', 'miscellaneous', 'etc', 'dog', 'dogs', 'cat', 'cats', 'kid', 'kids', 'tight', 'turn', 'corner', 'hallway', 'ramp']);
     const FILLER = new Set(['big', 'small', 'large', 'medium', 'heavy', 'old', 'new', 'wooden', 'metal', 'glass', 'very', 'really', 'of', 'the', 'my']);
     const segments = String(text || '').toLowerCase().split(/[,;.\n+&]|\band\b|\bplus\b/);
     for (const seg of segments) {
@@ -788,8 +796,16 @@ export function detectItems(text) {
         if (!words.length) continue;
         const first = words[0];
         let qty = /^\d{1,3}$/.test(first) ? Number(first) : NUMBER_WORDS[first];
-        if (!qty || qty > 200) continue;
-        const rest = words.slice(1).filter((w) => !FILLER.has(w));
+        let rest;
+        if (qty) {
+            if (qty > 200) continue;
+            rest = words.slice(1).filter((w) => !FILLER.has(w));
+        } else {
+            // Fără număr („bird cage”, „treadmill”): 1–3 cuvinte care nu sunt o notă (scări, alee, cod…)
+            rest = words.filter((w) => !FILLER.has(w));
+            if (rest.length > 3 || rest.some((w) => NOTE_WORDS.has(w) || NOTE_WORDS.has(singular(w)))) continue;
+            qty = 1;
+        }
         if (!rest.length || rest.length > 3 || rest.some((w) => /\d/.test(w) || UNITS.has(w))) continue;
         if (rest.some((w) => STOP.has(w) || STOP.has(singular(w)))) continue;
         // deja recunoscut în acest segment?
