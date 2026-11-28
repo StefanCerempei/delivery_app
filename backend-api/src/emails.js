@@ -4,7 +4,8 @@ import { describeLocation } from './orders.js';
 
 const BRAND = {
     name: 'RELOQ Moving Services',
-    logoUrl: mailSettings.appUrl ? `${mailSettings.appUrl}/email-logo.png` : null,
+    // Logo-ul color (Q bleumarin) pe fundal alb inclus în imagine: arată la fel și în modul întunecat al Gmail
+    logoUrl: mailSettings.appUrl ? `${mailSettings.appUrl}/email-logo-light.png` : null,
     red: '#E4362C',
     navy: '#0B1F3B',
     gray: '#5F6A78',
@@ -64,10 +65,10 @@ function layout({ preheader, title, intro, body }) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F3F5F8;padding:24px 12px">
 <tr><td align="center">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #E6E9EE">
-    <tr><td style="background:${BRAND.navy};padding:20px 28px">
+    <tr><td style="background:#ffffff;padding:16px 24px 12px;border-bottom:3px solid ${BRAND.red}">
       ${BRAND.logoUrl
-          ? `<img src="${BRAND.logoUrl}" alt="RELOQ Moving Services" width="150" height="45" style="display:block;border:0;outline:none;text-decoration:none">`
-          : `<span style="font-size:22px;font-weight:900;letter-spacing:1px;color:${BRAND.red}">RELO</span><span style="font-size:22px;font-weight:900;letter-spacing:1px;color:#ffffff">Q</span><span style="display:block;font-size:10px;letter-spacing:3px;color:#C3CBD6;margin-top:6px">MOVING SERVICES</span>`}
+          ? `<img src="${BRAND.logoUrl}" alt="RELOQ Moving Services" width="180" height="63" style="display:block;border:0;outline:none;text-decoration:none">`
+          : `<span style="font-size:22px;font-weight:900;letter-spacing:1px;color:${BRAND.red}">RELO</span><span style="font-size:22px;font-weight:900;letter-spacing:1px;color:${BRAND.navy}">Q</span><span style="display:block;font-size:10px;letter-spacing:3px;color:${BRAND.navy};margin-top:6px">MOVING SERVICES</span>`}
     </td></tr>
     <tr><td style="padding:28px">
       <h1 style="margin:0 0 10px;font-size:22px;line-height:1.25;color:#111827">${esc(title)}</h1>
