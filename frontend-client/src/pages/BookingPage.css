@@ -2669,3 +2669,36 @@ html, body { overscroll-behavior-y: none; }
     align-self: center;
 }
 .notes-label { text-transform: none; letter-spacing: 0.01em; font-family: var(--font-body); font-size: 13px; font-weight: 600; color: var(--text-2); }
+
+/* ===== Detector de obiecte din notițe ===== */
+.item-detect {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 10px;
+    padding: 10px 12px;
+    border: 1px solid rgba(45, 212, 167, 0.35);
+    border-radius: var(--r-md);
+    background-color: var(--go-soft);
+    animation: fadeUp 0.25s var(--ease) both;
+}
+.item-detect-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13px; color: var(--text-2); }
+.item-detect-text strong { color: var(--go); font-size: 12.5px; }
+.item-detect-add {
+    flex-shrink: 0;
+    min-height: 40px;
+    padding: 0 14px;
+    border: none;
+    border-radius: 10px;
+    background-color: var(--go);
+    color: #06281f;
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.item-detect-special { margin: 8px 0 0; font-size: 12.5px; line-height: 1.5; color: #fbbf24; }
+@media (max-width: 480px) {
+    .item-detect { flex-direction: column; align-items: stretch; }
+}

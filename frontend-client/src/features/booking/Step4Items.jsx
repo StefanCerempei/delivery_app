@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useBooking } from '../../context/BookingContext';
 import PhotoUploader from '../../components/PhotoUploader';
 import Button from '../../components/Button';
-import { ALL_ITEMS, itemsToText } from '../../data/itemCatalog';
+import { ALL_ITEMS, BY_ID, itemsToText } from '../../data/itemCatalog';
+import { detectItems } from '../../data/itemDetector';
 
 /** Combină obiectele alese cu notele scrise, pentru câmpul itemsDescription al comenzii. */
 function buildDescription(items, notes) {
@@ -29,7 +30,38 @@ const Step4Items = () => {
     // Pozele stau în rezervare (și în IndexedDB), ca să nu se piardă la reîncărcare sau la intrarea în cont
     const photos = bookingData.photos || [];
     const setPhotos = (list) => updateBookingData({ photos: list });
-    const deck = useMemo(() => shuffled(ALL_ITEMS), []);
+    const shuffledDeck = useMemo(() => shuffled(ALL_ITEMS), []);
+    // Obiectele adăugate din notițe (inclusiv cele care nu sunt în grilă: pian, seif…) apar primele în listă
+    const [pinnedIds, setPinnedIds] = useState(() => (bookingData.items || []).filter((it) => !ALL_ITEMS.some((a) => a.id === it.id)).map((it) => it.id));
+    const deck = useMemo(() => {
+        const pinned = pinnedIds.map((id) => BY_ID[id]).filter(Boolean);
+        return [...pinned, ...shuffledDeck.filter((it) => !pinnedIds.includes(it.id))];
+    }, [pinnedIds, shuffledDeck]);
+
+    // Detectorul: ce a scris clientul în notițe și nu e încă bifat (sau e bifat cu o cantitate mai mică)
+    const [debouncedNotes, setDebouncedNotes] = useState(notes);
+    useEffect(() => {
+        const t = setTimeout(() => setDebouncedNotes(notes), 350);
+        return () => clearTimeout(t);
+    }, [notes]);
+    const suggestions = useMemo(
+        () => detectItems(debouncedNotes).filter((d) => BY_ID[d.id] && (items.find((it) => it.id === d.id)?.qty || 0) < d.qty),
+        [debouncedNotes, items]
+    );
+    const addSuggestions = () => {
+        setPinnedIds((prev) => [...suggestions.map((d) => d.id).filter((id) => !prev.includes(id)), ...prev]);
+        setItems((prev) => {
+            let next = [...prev];
+            for (const d of suggestions) {
+                const item = BY_ID[d.id];
+                const existing = next.find((it) => it.id === d.id);
+                if (existing) next = next.map((it) => (it.id === d.id ? { ...it, qty: Math.max(it.qty, d.qty) } : it));
+                else next.push({ id: item.id, label: item.label, size: item.size, qty: d.qty });
+            }
+            return next;
+        });
+    };
+    const specialFound = items.some((it) => BY_ID[it.id]?.special);
 
     const qtyOf = (id) => items.find((it) => it.id === id)?.qty || 0;
     const totalCount = items.reduce((n, it) => n + it.qty, 0);
@@ -113,6 +145,25 @@ const Step4Items = () => {
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                 />
+                {suggestions.length > 0 && (
+                    <div className="item-detect" role="status">
+                        <div className="item-detect-text">
+                            <strong>We found in your notes:</strong>
+                            <span>
+                                {suggestions.map((d) => `${d.qty}× ${BY_ID[d.id].label}`).join(', ')}
+                            </span>
+                        </div>
+                        <button type="button" className="item-detect-add" onClick={addSuggestions}>
+                            + Add to my items
+                        </button>
+                    </div>
+                )}
+                {specialFound && (
+                    <p className="item-detect-special">
+                        Heavy or special items (like a piano or a safe) may need extra movers or equipment — our team will confirm with you
+                        before the move.
+                    </p>
+                )}
             </div>
 
             <PhotoUploader photos={photos} onChange={setPhotos} />

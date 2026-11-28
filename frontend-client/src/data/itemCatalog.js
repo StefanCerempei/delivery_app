@@ -1,3 +1,4 @@
+import { EXTRA_ITEMS } from './itemDetector';
 // Catalog de obiecte pentru pasul „Ce mutăm”.
 //
 // IMPORTANT (placeholder): valorile `size` (unități de volum) și pragurile de recomandare
@@ -77,8 +78,8 @@ export const ITEM_CATALOG = [
 // Toate obiectele într-o singură listă (pentru grila compactă).
 export const ALL_ITEMS = ITEM_CATALOG.flatMap((c) => c.items);
 
-// Căutare rapidă id → obiect din catalog.
-const BY_ID = Object.fromEntries(ALL_ITEMS.map((it) => [it.id, it]));
+// Căutare rapidă id → obiect: grila + obiectele recunoscute doar din text (pian, seif…)
+export const BY_ID = Object.fromEntries([...ALL_ITEMS, ...EXTRA_ITEMS].map((it) => [it.id, it]));
 
 /** Volumul total estimat (unități) pentru lista de obiecte selectate [{ id, qty }]. */
 export function totalSize(items = []) {
