@@ -1081,3 +1081,15 @@ a.crm-ghost-btn { display: inline-flex; align-items: center; text-decoration: no
 .price-input:focus-within { border-color: #ff3f34; }
 .pricing-table td { vertical-align: middle; }
 .pricing-example { font-family: var(--font-mono, monospace); color: #2dd4a7; white-space: nowrap; }
+
+/* ===== Telefon: bara de sus pe două rânduri (titlu + New order, apoi căutarea), fără depășire pe lățime ===== */
+@media (max-width: 860px) {
+    .crm-topbar { flex-wrap: wrap; row-gap: 10px; }
+    .crm-topbar h1 { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .crm-topbar-right { display: contents; }
+    .crm-new-order { order: 1; padding: 8px 14px; font-size: 13px; }
+    .crm-topbar .crm-search { order: 2; flex: 1 1 calc(100% - 56px); min-width: 0; }
+    .crm-topbar .crm-search input { min-width: 0; width: 100%; }
+    .crm-topbar .crm-refresh { order: 3; flex-shrink: 0; }
+    .crm-main { max-width: 100vw; overflow-x: hidden; }
+}
