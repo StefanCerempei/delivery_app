@@ -180,6 +180,7 @@ const AdminDashboard = () => {
 
     const NAV = [
         { id: 'overview', label: 'Overview', icon: '▚' },
+        { id: 'new_order', label: 'New order', icon: '+' },
         { id: 'schedule', label: 'Schedule', icon: '▦' },
         { id: 'orders', label: 'Orders', icon: '☰' },
         { id: 'drivers', label: 'Drivers', icon: '⛟' },
@@ -263,7 +264,7 @@ const AdminDashboard = () => {
 
             <main className="crm-main">
                 <header className="crm-topbar">
-                    <h1>{view === 'new_order' ? 'New order' : NAV.find((n) => n.id === view)?.label}</h1>
+                    <h1>{NAV.find((n) => n.id === view)?.label}</h1>
                     <div className="crm-topbar-right">
                         {view !== 'new_order' && (
                             <button className="crm-primary-btn crm-new-order" onClick={() => selectView('new_order')}>

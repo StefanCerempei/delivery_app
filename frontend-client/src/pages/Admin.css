@@ -1105,3 +1105,5 @@ a.crm-ghost-btn { display: inline-flex; align-items: center; text-decoration: no
     .pricing-table td.pricing-vehicle { display: block; padding-bottom: 8px; }
     .pricing-table td.pricing-vehicle::before { content: none; }
 }
+/* Pe telefon „New order” e în meniu (pagină separată): butonul din bara de sus nu mai e nevoie */
+@media (max-width: 860px) { .crm-new-order { display: none; } }
