@@ -205,3 +205,19 @@ CREATE TABLE IF NOT EXISTS order_signatures (
     PRIMARY KEY (id),
     UNIQUE KEY uq_order_signature (order_id, kind)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Rambursări făcute din dispecerat (Stripe sau înregistrate manual)
+CREATE TABLE IF NOT EXISTS order_refunds (
+    id               BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    order_id         CHAR(36)     NOT NULL,
+    kind             VARCHAR(10)  NOT NULL,
+    amount_cents     INT UNSIGNED NOT NULL,
+    reason           VARCHAR(300) NULL,
+    method           VARCHAR(10)  NOT NULL,
+    stripe_refund_id VARCHAR(255) NULL,
+    actor_id         INT UNSIGNED NULL,
+    actor_name       VARCHAR(120) NULL,
+    created_at       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_order_refunds_order (order_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

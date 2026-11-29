@@ -7,6 +7,7 @@ import AdminOrderEditor from './AdminOrderEditor';
 import { PageLoader } from '../components/Spinner';
 import { STATUS_LABELS } from './AdminDashboard';
 import { describeDetails } from '../components/LocationDetails';
+import { useAuth } from '../context/AuthContext';
 import './Admin.css';
 
 const STATUS_ACTIONS = ['confirmed', 'en_route', 'completed', 'cancelled'];
@@ -47,6 +48,125 @@ const LABOR_STATUS = {
     paid: 'Paid online',
     paid_cash: 'Paid in cash',
     waived: 'Waived (no charge)'
+};
+
+/** Rambursări: lista și (doar proprietarul) o rambursare nouă, totală sau parțială. */
+const RefundsCard = ({ order, isOwner }) => {
+    const [data, setData] = useState(null);
+    const [kind, setKind] = useState('booking');
+    const [amount, setAmount] = useState('');
+    const [reason, setReason] = useState('');
+    const [busy, setBusy] = useState(false);
+    const [msg, setMsg] = useState('');
+    const [err, setErr] = useState('');
+
+    useEffect(() => {
+        api.adminRefunds(order.id)
+            .then(setData)
+            .catch(() => setData({ refunds: [], refundable: null }));
+    }, [order.id, order.status, order.laborBilling?.status]);
+
+    const left = data?.refundable?.[kind]?.left ?? 0;
+    const anyPaid = data?.refundable && (data.refundable.booking.paid > 0 || data.refundable.labor.paid > 0);
+    if (!data || (!anyPaid && data.refunds.length === 0)) return null;
+
+    const submit = async () => {
+        const dollars = Number(amount);
+        if (!window.confirm(`Refund $${dollars.toFixed(2)} for the ${kind === 'booking' ? 'booking' : 'labor'} payment? Card payments are refunded through Stripe right away.`)) return;
+        setBusy(true);
+        setErr('');
+        setMsg('');
+        try {
+            const r = await api.adminRefund(order.id, { kind, amount: dollars, reason: reason.trim() });
+            setData(r);
+            setAmount('');
+            setReason('');
+            setMsg(
+                r.method === 'stripe'
+                    ? 'Refund sent to the customer’s card (it can take 5–10 days to appear).'
+                    : 'Refund recorded. Give the money back to the customer outside the app (cash / PayPal).'
+            );
+        } catch (e) {
+            setErr(e.message);
+        } finally {
+            setBusy(false);
+        }
+    };
+
+    return (
+        <div className="admin-card">
+            <h3>Refunds</h3>
+            {data.refunds.length === 0 ? (
+                <p className="job-muted">No refunds.</p>
+            ) : (
+                <ul className="order-history">
+                    {data.refunds.map((r, i) => (
+                        <li key={i}>
+                            <div className="order-history-head">
+                                <strong>
+                                    -{formatMoney(r.amount)} · {r.kind === 'booking' ? 'Booking' : 'Labor'}
+                                </strong>
+                                <span>
+                                    {fmtWhen(r.at)}
+                                    {r.by ? ` · ${r.by}` : ''}
+                                </span>
+                            </div>
+                            <div className="order-history-change">{r.method === 'stripe' ? 'Card refund via Stripe' : 'Recorded manually'}</div>
+                            {r.reason && <div className="order-history-reason">Reason: {r.reason}</div>}
+                        </li>
+                    ))}
+                </ul>
+            )}
+            {isOwner && anyPaid && (
+                <div className="refund-form">
+                    <div className="order-edit-row">
+                        <label className="crm-field">
+                            <span>Payment</span>
+                            <select className="crm-select" name="refundKind" value={kind} onChange={(e) => setKind(e.target.value)}>
+                                <option value="booking">Booking — {formatMoney((data.refundable.booking.left || 0) / 100)} refundable</option>
+                                <option value="labor">Labor — {formatMoney((data.refundable.labor.left || 0) / 100)} refundable</option>
+                            </select>
+                        </label>
+                        <label className="crm-field">
+                            <span>Amount ($)</span>
+                            <input
+                                className="crm-select"
+                                name="refundAmount"
+                                type="number"
+                                min="0.01"
+                                step="0.01"
+                                value={amount}
+                                placeholder={(left / 100).toFixed(2)}
+                                onChange={(e) => setAmount(e.target.value)}
+                            />
+                        </label>
+                    </div>
+                    <input
+                        className="crm-select labor-reason"
+                        name="refundReason"
+                        maxLength={300}
+                        placeholder="Reason (required, saved in History and on the receipt)"
+                        value={reason}
+                        onChange={(e) => setReason(e.target.value)}
+                    />
+                    <div className="record-actions-row">
+                        <button
+                            className="crm-ghost-btn danger"
+                            disabled={busy || !(Number(amount) > 0) || Number(amount) * 100 > left + 0.5 || reason.trim().length < 3}
+                            onClick={submit}
+                        >
+                            {busy ? 'Refunding…' : 'Refund'}
+                        </button>
+                        <button className="crm-link-btn" disabled={busy || left <= 0} onClick={() => setAmount((left / 100).toFixed(2))}>
+                            Full amount
+                        </button>
+                    </div>
+                </div>
+            )}
+            {msg && <p className="driver-msg">{msg}</p>}
+            {err && <p className="form-inline-error">{err}</p>}
+        </div>
+    );
 };
 
 /** Semnăturile clientului (start / final) și chitanța oficială PDF. */
@@ -362,6 +482,8 @@ const LaborBilling = ({ order, onUpdated }) => {
 const AdminOrderDetail = () => {
     const { id } = useParams();
     const navigate = useNavigate();
+    const { user } = useAuth();
+    const isOwner = user?.staffRole !== 'dispatcher';
     const [order, setOrder] = useState(null);
     const [error, setError] = useState('');
     const [saving, setSaving] = useState(null);
@@ -660,6 +782,8 @@ const AdminOrderDetail = () => {
                     )}
                     <LaborBilling order={order} onUpdated={(o) => applyOrder(o, { keepNotes: true })} />
                 </div>
+
+                <RefundsCard order={order} isOwner={isOwner} />
 
                 <SignaturesAndReceipt order={order} />
 

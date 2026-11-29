@@ -106,6 +106,8 @@ export const api = {
     adminPaymentLink: (code) => request(`/admin/orders/${encodeURIComponent(code)}/payment-link`, { method: 'POST', body: {} }),
     paymentLinkComplete: (sessionId) => request(`/payment-link/complete?session_id=${encodeURIComponent(sessionId)}`),
     adminUpdateOrder: (code, changes) => request(`/admin/orders/${encodeURIComponent(code)}`, { method: 'PATCH', body: changes }),
+    adminRefunds: (code) => request(`/admin/orders/${encodeURIComponent(code)}/refunds`),
+    adminRefund: (code, payload) => request(`/admin/orders/${encodeURIComponent(code)}/refund`, { method: 'POST', body: payload }),
     adminSignatures: (code) => request(`/admin/orders/${encodeURIComponent(code)}/signatures`),
     adminResendReceipt: (code) => request(`/admin/orders/${encodeURIComponent(code)}/receipt/resend`, { method: 'POST' }),
     adminOrderHistory: (code) => request(`/admin/orders/${encodeURIComponent(code)}/history`),

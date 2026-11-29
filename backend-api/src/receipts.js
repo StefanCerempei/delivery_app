@@ -7,6 +7,7 @@ import PDFDocument from 'pdfkit';
 import { pool } from './db.js';
 import { toOrderDto, ORDER_WITH_CUSTOMER_SQL, describeLocation } from './orders.js';
 import { signaturesFor, signatureImage } from './signatures.js';
+import { refundsFor } from './refunds.js';
 import { mailSettings, waitForMail } from './mailer.js';
 import { notifyFinalReceipt, notifyCompanyReceipt } from './emails.js';
 
@@ -78,6 +79,7 @@ export async function receiptData(code) {
         booking,
         labor,
         laborSettled,
+        refunds: await refundsFor(row.id),
         total: Math.round((booking + (laborSettled ? labor : 0)) * 100) / 100
     };
 }
@@ -176,12 +178,30 @@ export function buildReceiptPdf(d) {
     amount('Labor total', o.laborBilling.status === 'waived' ? '$0.00 (no charge)' : money(d.labor), { bold: true });
     row('Status', `${LABOR_STATUS[o.laborBilling.status] || o.laborBilling.status}${o.laborBilling.paidAt ? ` · ${fmtDateTime(o.laborBilling.paidAt)}` : ''}`);
 
+    // Rambursări (dacă există): fiecare cu motivul; totalul devine „net paid”
+    const refunded = (d.refunds || []).reduce((n, r) => n + r.amount, 0);
+    if (refunded > 0) {
+        section('Refunds');
+        for (const r of d.refunds) {
+            amount(`${fmtDateTime(r.at)} · ${r.kind === 'booking' ? 'Booking' : 'Labor'} · ${r.method === 'stripe' ? 'card (Stripe)' : 'manual'} · ${r.reason || ''}`, `-${money(r.amount)}`, {
+                color: '#B42318'
+            });
+        }
+        amount('Total refunded', `-${money(refunded)}`, { bold: true, color: '#B42318' });
+    }
+
     ensure(40);
     doc.moveDown(0.6);
     const y = doc.y;
     doc.rect(48, y, W, 30).fill('#F3F5F8');
-    doc.fillColor(NAVY).font('Helvetica-Bold').fontSize(12).text(d.laborSettled ? 'TOTAL PAID' : 'TOTAL PAID SO FAR (labor not settled)', 60, y + 9, { width: W - 160 });
-    doc.fillColor(NAVY).fontSize(13).text(money(d.total), 48 + W - 160, y + 8, { width: 148, align: 'right' });
+    const net = Math.round((d.total - refunded) * 100) / 100;
+    doc.fillColor(NAVY).font('Helvetica-Bold').fontSize(12).text(
+        refunded > 0 ? 'NET PAID (after refunds)' : d.laborSettled ? 'TOTAL PAID' : 'TOTAL PAID SO FAR (labor not settled)',
+        60,
+        y + 9,
+        { width: W - 160 }
+    );
+    doc.fillColor(NAVY).fontSize(13).text(money(net), 48 + W - 160, y + 8, { width: 148, align: 'right' });
     doc.y = y + 42;
     doc.x = 48;
 

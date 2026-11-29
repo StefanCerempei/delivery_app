@@ -15,6 +15,7 @@ import { inServiceArea, OUTSIDE_AREA_MESSAGE } from '../serviceArea.js';
 import { listDiscounts } from '../discounts.js';
 import { logChanges, orderHistory } from '../audit.js';
 import { signaturesFor, signatureImage } from '../signatures.js';
+import { refundsFor, refundable, createRefund } from '../refunds.js';
 import { receiptData, buildReceiptPdf, sendFinalReceipts } from '../receipts.js';
 import { getTrip, priceFor, priceLines, currentPricing, validatePricing, savePricing, resetPricing, pricingUpdatedInfo } from '../pricing.js';
 import { scheduleLabel } from './orders.js';
@@ -239,6 +240,25 @@ router.post('/orders/:code/receipt/resend', async (req, res) => {
     await pool.query('UPDATE orders SET receipt_sent_at = NULL WHERE id = ?', [id]);
     await sendFinalReceipts(req.params.code);
     res.json({ ok: true });
+});
+
+/** GET /admin/orders/:code/refunds — rambursările și cât se mai poate rambursa. */
+router.get('/orders/:code/refunds', async (req, res) => {
+    const [[row]] = await pool.query('SELECT * FROM orders WHERE code = ?', [req.params.code]);
+    if (!row) return res.status(404).json({ error: 'Order not found.' });
+    res.json({ refunds: await refundsFor(row.id), refundable: await refundable(row) });
+});
+
+/** POST /admin/orders/:code/refund { kind: booking|labor, amount (dolari), reason } — doar proprietarul. */
+router.post('/orders/:code/refund', requireOwner, async (req, res) => {
+    const result = await createRefund(
+        req.params.code,
+        { kind: req.body?.kind, amountCents: Math.round(Number(req.body?.amount) * 100), reason: req.body?.reason },
+        req.user
+    );
+    if (result.error) return res.status(result.status).json({ error: result.error });
+    const [[row]] = await pool.query('SELECT * FROM orders WHERE code = ?', [req.params.code]);
+    res.json({ method: result.method, refunds: await refundsFor(row.id), refundable: await refundable(row) });
 });
 
 /** GET /admin/orders/:code/history — jurnalul modificărilor. */
