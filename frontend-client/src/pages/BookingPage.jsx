@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { useBooking } from '../context/BookingContext';
 import MapPreview from '../components/MapPreview';
 import StepProgress from '../components/StepProgress';
@@ -6,12 +6,21 @@ import Step1Route from '../features/booking/Step1Route';
 import Step2Vehicle from '../features/booking/Step2Vehicle';
 import Step3Time from '../features/booking/Step3Time';
 import Step4Items from '../features/booking/Step4Items';
-import Step5Pay from '../features/booking/Step5Pay';
+import { PageLoader } from '../components/Spinner';
+
+// Plata (Stripe / PayPal) e un fișier separat: nu încetinește prima pagină
+const loadStep5 = () => import('../features/booking/Step5Pay');
+const Step5Pay = lazy(loadStep5);
 import BookingSuccess from '../features/booking/BookingSuccess';
 import './BookingPage.css';
 
 const BookingPage = () => {
     const { currentStep, completedOrder, paymentReturn, pinMode } = useBooking();
+
+    // De la pasul cu vehiculul încolo, plata se descarcă în fundal, ca să fie gata instant
+    useEffect(() => {
+        if (currentStep >= 3 || paymentReturn) loadStep5();
+    }, [currentStep, paymentReturn]);
 
     const renderStep = () => {
         if (paymentReturn === 'checking') {
@@ -31,7 +40,11 @@ const BookingPage = () => {
             case 4:
                 return <Step3Time />;
             case 5:
-                return <Step5Pay />;
+                return (
+                    <Suspense fallback={<PageLoader label="Loading checkout…" compact />}>
+                        <Step5Pay />
+                    </Suspense>
+                );
             default:
                 return <Step1Route />;
         }

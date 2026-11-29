@@ -7,6 +7,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
+import compression from 'compression';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import { config, configOk, configProblems } from './src/config.js';
@@ -163,6 +164,9 @@ app.get(['/.well-known/mcp/server-card.json', '/.well-known/mcp.json'], publicCo
 });
 app.use('/mcp', publicCors, mcpRoutes);
 
+// Comprimare gzip pentru HTML / JS / CSS / JSON (fișierele principale sunt de ~4 ori mai mici)
+app.use(compression({ threshold: 1024 }));
+
 // Site-ul React
 if (fs.existsSync(distDir)) {
     app.use(
@@ -171,6 +175,9 @@ if (fs.existsSync(distDir)) {
             setHeaders(res, filePath) {
                 if (filePath.includes(`${path.sep}assets${path.sep}`)) {
                     res.set('Cache-Control', 'public, max-age=31536000, immutable');
+                } else if (/\.(png|jpe?g|webp|svg|ico|woff2?)$/.test(filePath)) {
+                    // iconițe, logo-uri, fonturi fără hash în nume: o săptămână, reîmprospătate în fundal
+                    res.set('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
                 }
                 // Aplicația șoferului: service worker-ul și manifestul trebuie verificate la fiecare deschidere
                 if (/((driver|admin)-sw\.js|\.webmanifest|pwa\.js)$/.test(filePath)) res.set('Cache-Control', 'no-cache');

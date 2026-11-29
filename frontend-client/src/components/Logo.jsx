@@ -19,7 +19,9 @@ const Logo = ({ variant = 'wordmark', on = 'dark', height = 24, className = '' }
         src={SOURCES[variant][on]}
         alt={variant === 'full' ? 'RELOQ Moving Services' : 'RELOQ'}
         className={`reloq-logo ${className}`}
-        style={{ height }}
+        height={height}
+        width={Math.round(height * (variant === 'full' ? 3.4 : 3.39))}
+        style={{ height, width: 'auto' }}
         draggable="false"
     />
 );
