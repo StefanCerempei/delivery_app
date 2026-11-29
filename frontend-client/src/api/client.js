@@ -71,6 +71,11 @@ export const api = {
     adminDiscounts: () => request('/admin/discounts'),
     adminPricing: () => request('/admin/pricing'),
     adminTeam: () => request('/admin/team'),
+    adminTasks: (f = {}) =>
+        request(`/admin/tasks?${new URLSearchParams(Object.fromEntries(Object.entries(f).filter(([, v]) => v != null && v !== ''))).toString()}`),
+    adminAddTask: (payload) => request('/admin/tasks', { method: 'POST', body: payload }),
+    adminUpdateTask: (id, patch) => request(`/admin/tasks/${id}`, { method: 'PATCH', body: patch }),
+    adminDeleteTask: (id) => request(`/admin/tasks/${id}`, { method: 'DELETE' }),
     adminLeads: () => request('/admin/leads'),
     adminLeadRecovery: (code) => request(`/admin/leads/${encodeURIComponent(code)}/recovery`, { method: 'POST', body: {} }),
     adminLeadDismiss: (code) => request(`/admin/leads/${encodeURIComponent(code)}/dismiss`, { method: 'POST', body: {} }),

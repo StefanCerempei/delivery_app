@@ -3,6 +3,7 @@ import { api } from '../api/client';
 import { formatMoney } from '../utils/formatters';
 import { PageLoader } from '../components/Spinner';
 import { STATUS_LABELS } from './AdminDashboard';
+import { TaskList } from './AdminTasks';
 
 const SUGGESTED_TAGS = ['VIP', 'Repeat', 'Commercial', 'Realtor', 'Senior', 'Piano / special items', 'Problem', 'Do not book'];
 const fmtDate = (iso) => (iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—');
@@ -170,7 +171,9 @@ const CustomerProfile = ({ id, onBack, onOpenOrder, onNewOrder, onSaved }) => {
                 </div>
 
                 <div className="admin-card">
-                    <h3>Orders</h3>
+                    <h3>Reminders</h3>
+                    <TaskList filter={{ customer: c.id }} onOpenOrder={onOpenOrder} emptyText="No reminders for this customer." />
+                    <h3 className="crm-subhead">Orders</h3>
                     {data.orders.length === 0 ? (
                         <p className="job-muted">No orders yet.</p>
                     ) : (

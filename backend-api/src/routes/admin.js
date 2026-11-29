@@ -1051,6 +1051,91 @@ router.patch('/crm/customers/:id', async (req, res) => {
     res.json({ notes: u.crm_notes || '', tags: tagsOf(u.crm_tags) });
 });
 
+/* ================= Sarcini / remindere ================= */
+const taskRow = (r) => ({
+    id: r.id,
+    title: r.title,
+    notes: r.notes || '',
+    dueDate: r.due_date instanceof Date ? r.due_date.toISOString().slice(0, 10) : String(r.due_date).slice(0, 10),
+    assignee: r.assignee_id ? { id: r.assignee_id, fullName: r.assignee_name } : null,
+    orderCode: r.order_code,
+    customer: r.customer_id ? { id: r.customer_id, fullName: r.customer_name } : null,
+    createdBy: r.created_by,
+    doneAt: r.done_at ? new Date(r.done_at).toISOString() : null,
+    doneBy: r.done_by
+});
+const TASK_SQL = `SELECT t.*, a.full_name AS assignee_name, c.full_name AS customer_name
+    FROM dispatch_tasks t LEFT JOIN users a ON a.id = t.assignee_id LEFT JOIN users c ON c.id = t.customer_id`;
+
+/** GET /admin/tasks?status=open|done&order=&customer= — deschise (după termen) sau terminate (ultimele 100). */
+router.get('/tasks', async (req, res) => {
+    const where = [req.query.status === 'done' ? 't.done_at IS NOT NULL' : 't.done_at IS NULL'];
+    const params = [];
+    if (req.query.order) {
+        where.push('t.order_code = ?');
+        params.push(String(req.query.order));
+    }
+    if (req.query.customer) {
+        where.push('t.customer_id = ?');
+        params.push(Number(req.query.customer));
+    }
+    const order = req.query.status === 'done' ? 't.done_at DESC' : 't.due_date ASC, t.id ASC';
+    const [rows] = await pool.query(`${TASK_SQL} WHERE ${where.join(' AND ')} ORDER BY ${order} LIMIT 200`, params);
+    const [team] = await pool.query("SELECT id, full_name FROM users WHERE role = 'admin' AND COALESCE(staff_role, 'owner') <> 'disabled' ORDER BY full_name");
+    res.json({
+        tasks: rows.map(taskRow),
+        team: team.map((m) => ({ id: m.id, fullName: m.full_name })),
+        today: businessTodayUTC().toISOString().slice(0, 10)
+    });
+});
+
+/** POST /admin/tasks { title, dueDate, notes?, assigneeId?, orderCode?, customerId? } */
+router.post('/tasks', async (req, res) => {
+    const title = String(req.body?.title || '').trim();
+    const dueDate = String(req.body?.dueDate || '');
+    if (title.length < 2) return res.status(400).json({ error: 'Write what needs to be done.' });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dueDate)) return res.status(400).json({ error: 'Pick a due date.' });
+    const [r] = await pool.query(
+        'INSERT INTO dispatch_tasks (title, notes, due_date, assignee_id, order_code, customer_id, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)',
+        [
+            title.slice(0, 200),
+            String(req.body?.notes || '').trim().slice(0, 1000) || null,
+            dueDate,
+            Number(req.body?.assigneeId) || null,
+            String(req.body?.orderCode || '').trim().toUpperCase() || null,
+            Number(req.body?.customerId) || null,
+            req.user.fullName || req.user.email
+        ]
+    );
+    const [[row]] = await pool.query(`${TASK_SQL} WHERE t.id = ?`, [r.insertId]);
+    res.status(201).json({ task: taskRow(row) });
+});
+
+/** PATCH /admin/tasks/:id { done?, title?, dueDate?, notes?, assigneeId? } */
+router.patch('/tasks/:id', async (req, res) => {
+    const sets = [];
+    const params = [];
+    const b = req.body || {};
+    if (b.done !== undefined) {
+        sets.push(b.done ? 'done_at = UTC_TIMESTAMP(), done_by = ?' : 'done_at = NULL, done_by = NULL');
+        if (b.done) params.push(req.user.fullName || req.user.email);
+    }
+    if (b.title !== undefined) { sets.push('title = ?'); params.push(String(b.title).trim().slice(0, 200)); }
+    if (b.notes !== undefined) { sets.push('notes = ?'); params.push(String(b.notes).trim().slice(0, 1000) || null); }
+    if (b.dueDate !== undefined && /^\d{4}-\d{2}-\d{2}$/.test(String(b.dueDate))) { sets.push('due_date = ?'); params.push(b.dueDate); }
+    if (b.assigneeId !== undefined) { sets.push('assignee_id = ?'); params.push(Number(b.assigneeId) || null); }
+    if (!sets.length) return res.status(400).json({ error: 'Nothing to update.' });
+    const [r] = await pool.query(`UPDATE dispatch_tasks SET ${sets.join(', ')} WHERE id = ?`, [...params, req.params.id]);
+    if (!r.affectedRows) return res.status(404).json({ error: 'Task not found.' });
+    const [[row]] = await pool.query(`${TASK_SQL} WHERE t.id = ?`, [req.params.id]);
+    res.json({ task: taskRow(row) });
+});
+
+router.delete('/tasks/:id', async (req, res) => {
+    await pool.query('DELETE FROM dispatch_tasks WHERE id = ?', [req.params.id]);
+    res.json({ ok: true });
+});
+
 /* ================= Rezervări neterminate (Leads) ================= */
 router.get('/leads', async (req, res) => {
     res.json({ leads: await listLeads({ includeDismissed: req.query.all === '1' }), settings: await recoverySettings() });

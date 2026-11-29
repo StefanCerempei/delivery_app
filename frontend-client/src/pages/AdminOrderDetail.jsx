@@ -8,6 +8,7 @@ import { PageLoader } from '../components/Spinner';
 import { STATUS_LABELS } from './AdminDashboard';
 import { describeDetails } from '../components/LocationDetails';
 import { useAuth } from '../context/AuthContext';
+import { TaskList } from './AdminTasks';
 import './Admin.css';
 
 const STATUS_ACTIONS = ['confirmed', 'en_route', 'completed', 'cancelled'];
@@ -786,6 +787,11 @@ const AdminOrderDetail = () => {
                 <RefundsCard order={order} isOwner={isOwner} />
 
                 <SignaturesAndReceipt order={order} />
+
+                <div className="admin-card">
+                    <h3>Tasks for this order</h3>
+                    <TaskList filter={{ order: order.id }} onOpenOrder={() => {}} emptyText="No reminders for this order." />
+                </div>
 
                 <OrderHistory order={order} />
 

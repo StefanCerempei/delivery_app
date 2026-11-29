@@ -1159,3 +1159,30 @@ a.crm-ghost-btn { display: inline-flex; align-items: center; text-decoration: no
 .lead-sent { font-size: 12px; color: #2dd4a7; }
 .lead-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 @media (max-width: 600px) { .lead-side { align-items: stretch; } .lead-actions { justify-content: flex-start; } }
+
+/* ===== Sarcini ===== */
+.task-list ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.task-group { margin: 12px 0 6px; font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.task-group.overdue { color: #fb7185; }
+.task-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 12px; background: rgba(255, 255, 255, 0.02); }
+.task-item.overdue { border-color: rgba(251, 113, 133, 0.35); }
+.task-item.done strong { text-decoration: line-through; color: var(--muted); }
+.task-check { flex-shrink: 0; width: 24px; height: 24px; border: 2px solid rgba(255, 255, 255, 0.25); border-radius: 7px; background: none; color: #06281f; font-weight: 900; cursor: pointer; }
+.task-item.done .task-check { background: #2dd4a7; border-color: #2dd4a7; }
+.task-check:hover { border-color: #2dd4a7; }
+.task-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.task-body strong { font-size: 14px; }
+.task-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.task-meta .crm-link-btn { padding: 0; font-size: 12px; }
+.task-due.overdue { color: #fb7185; font-weight: 600; }
+.task-actions { display: flex; gap: 6px; align-items: center; }
+.task-actions select { max-width: 130px; padding: 6px 8px; font-size: 12.5px; }
+.task-actions .crm-ghost-btn { padding: 6px 10px; font-size: 12px; }
+.task-del { font-size: 18px; padding: 0 4px; color: var(--muted); }
+.task-quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.task-quick input[name=taskTitle] { flex: 1 1 220px; min-width: 0; }
+.task-quick input[type=date] { flex: 0 0 150px; }
+.task-quick .form-inline-error { flex-basis: 100%; }
+.task-done-wrap { margin-top: 10px; }
+.todo-card { margin-bottom: 18px; }
+@media (max-width: 600px) { .task-item { flex-wrap: wrap; } .task-actions { flex-basis: 100%; padding-left: 34px; } }

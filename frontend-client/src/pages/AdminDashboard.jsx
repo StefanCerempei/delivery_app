@@ -11,6 +11,7 @@ import AdminPricing from './AdminPricing';
 import AdminTeam from './AdminTeam';
 import AdminCustomers from './AdminCustomers';
 import AdminLeads from './AdminLeads';
+import AdminTasks, { TaskList } from './AdminTasks';
 import AdminOrderCreate from './AdminOrderCreate';
 import InstallApp from '../components/InstallApp';
 import { useAuth, initials } from '../context/AuthContext';
@@ -168,6 +169,7 @@ const AdminDashboard = () => {
     const NAV = [
         { id: 'overview', label: 'Overview', icon: '▚' },
         { id: 'new_order', label: 'New order', icon: '+' },
+        { id: 'tasks', label: 'Tasks', icon: '✓' },
         { id: 'schedule', label: 'Schedule', icon: '▦' },
         { id: 'orders', label: 'Orders', icon: '☰' },
         { id: 'drivers', label: 'Drivers', icon: '⛟' },
@@ -294,6 +296,16 @@ const AdminDashboard = () => {
                             </div>
 
                             <div className="crm-section-head">
+                                <h2>To do today</h2>
+                                <button className="crm-link-btn" onClick={() => selectView('tasks')}>
+                                    All tasks →
+                                </button>
+                            </div>
+                            <div className="admin-card todo-card">
+                                <TaskList todayOnly onOpenOrder={openOrder} emptyText="Nothing due today. 🎉" />
+                            </div>
+
+                            <div className="crm-section-head">
                                 <h2>Recent orders</h2>
                                 <button className="crm-link-btn" onClick={() => selectView('orders')}>View all →</button>
                             </div>
@@ -358,6 +370,9 @@ const AdminDashboard = () => {
                     {view === 'drivers' && (
                         <AdminDrivers drivers={drivers} setDrivers={setDrivers} loading={loading} search={search} onError={setError} />
                     )}
+
+                    {/* ---------- TASKS ---------- */}
+                    {view === 'tasks' && <AdminTasks onOpenOrder={openOrder} />}
 
                     {/* ---------- LEADS ---------- */}
                     {view === 'leads' && (

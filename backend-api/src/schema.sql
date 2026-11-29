@@ -221,3 +221,20 @@ CREATE TABLE IF NOT EXISTS order_refunds (
     PRIMARY KEY (id),
     KEY idx_order_refunds_order (order_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Sarcini / remindere pentru echipa dispeceratului (opțional legate de o comandă sau un client)
+CREATE TABLE IF NOT EXISTS dispatch_tasks (
+    id           INT UNSIGNED NOT NULL AUTO_INCREMENT,
+    title        VARCHAR(200) NOT NULL,
+    notes        VARCHAR(1000) NULL,
+    due_date     DATE NOT NULL,
+    assignee_id  INT UNSIGNED NULL,
+    order_code   VARCHAR(20) NULL,
+    customer_id  INT UNSIGNED NULL,
+    created_by   VARCHAR(120) NULL,
+    done_at      DATETIME NULL,
+    done_by      VARCHAR(120) NULL,
+    created_at   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id),
+    KEY idx_tasks_due (done_at, due_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
