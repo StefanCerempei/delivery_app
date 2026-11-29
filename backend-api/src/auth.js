@@ -37,7 +37,7 @@ export function publicUser(row) {
         fullName: row.full_name,
         phone: row.phone,
         role: row.role,
-        // doar pentru echipa dispeceratului: 'owner' sau 'dispatcher'
+        // doar pentru echipa dispeceratului: 'owner', 'developer' (acces complet) sau 'dispatcher'
         staffRole: row.role === 'admin' ? row.staff_role || 'owner' : null,
         emailVerified: Boolean(row.email_verified_at)
     };
@@ -81,7 +81,7 @@ export function requireAdmin(req, res, next) {
 /** Doar proprietarul (owner): tarife, venituri, rambursări, coduri de discount, echipa. */
 export function requireOwner(req, res, next) {
     if (!req.user) return res.status(401).json({ error: 'Please log in first.' });
-    if (req.user.role !== 'admin' || req.user.staffRole !== 'owner') {
+    if (req.user.role !== 'admin' || !['owner', 'developer'].includes(req.user.staffRole)) {
         return res.status(403).json({ error: 'Only the account owner can do this.', code: 'OWNER_ONLY' });
     }
     next();

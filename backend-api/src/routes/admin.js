@@ -1164,7 +1164,9 @@ router.patch('/leads/settings', requireOwner, async (req, res) => {
 });
 
 /* ================= Echipa dispeceratului ================= */
-const STAFF_ROLES = ['owner', 'dispatcher'];
+// developer = acces complet, ca owner (pentru cine întreține aplicația)
+const STAFF_ROLES = ['owner', 'developer', 'dispatcher'];
+const FULL_ROLES = ['owner', 'developer'];
 const teamRow = (r) => ({
     id: r.id,
     fullName: r.full_name,
@@ -1213,15 +1215,21 @@ router.post('/team', requireOwner, async (req, res) => {
     res.status(201).json({ team: await listTeam() });
 });
 
-/** PATCH /admin/team/:id { staffRole?: owner|dispatcher|disabled, password? } */
+/** PATCH /admin/team/:id { fullName?, staffRole?: owner|developer|dispatcher|disabled, password? } */
 router.patch('/team/:id', requireOwner, async (req, res) => {
     const id = Number(req.params.id);
     const [[row]] = await pool.query("SELECT id, staff_role FROM users WHERE id = ? AND role = 'admin'", [id]);
     if (!row) return res.status(404).json({ error: 'Team member not found.' });
-    const { staffRole, password } = req.body || {};
+    const { staffRole, password, fullName } = req.body || {};
+    if (fullName !== undefined) {
+        const name = String(fullName).trim().replace(/\s+/g, ' ');
+        if (name.length < 2 || name.length > 120) return res.status(400).json({ error: 'Enter the full name.' });
+        await pool.query('UPDATE users SET full_name = ? WHERE id = ?', [name, id]);
+        console.log(`[reloq] Echipa: ${req.user.email} a redenumit #${id} în „${name}”`);
+    }
     if (staffRole !== undefined) {
         if (![...STAFF_ROLES, 'disabled'].includes(staffRole)) return res.status(400).json({ error: 'Unknown role.' });
-        if (id === req.user.id && staffRole !== 'owner') return res.status(400).json({ error: 'You can’t change your own role.' });
+        if (id === req.user.id && !FULL_ROLES.includes(staffRole)) return res.status(400).json({ error: 'You can’t change your own role.' });
         if ((row.staff_role || 'owner') === 'owner' && staffRole !== 'owner' && (await activeOwners(id)) === 0) {
             return res.status(400).json({ error: 'There must be at least one owner.' });
         }

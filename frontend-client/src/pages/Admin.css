@@ -1186,3 +1186,8 @@ a.crm-ghost-btn { display: inline-flex; align-items: center; text-decoration: no
 .task-done-wrap { margin-top: 10px; }
 .todo-card { margin-bottom: 18px; }
 @media (max-width: 600px) { .task-item { flex-wrap: wrap; } .task-actions { flex-basis: 100%; padding-left: 34px; } }
+
+/* Echipa: editare nume */
+.team-rename { margin-left: 10px; font-size: 12px; }
+.team-name-edit { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.team-name-edit input { min-width: 180px; flex: 1; }

@@ -165,7 +165,7 @@ const AdminDashboard = () => {
     };
 
     // Dispecerii nu văd tarifele, veniturile, codurile de discount și echipa (doar proprietarul)
-    const isOwner = user?.staffRole !== 'dispatcher';
+    const isOwner = user?.staffRole !== 'dispatcher'; // owner sau developer
     const NAV = [
         { id: 'overview', label: 'Overview', icon: '▚' },
         { id: 'new_order', label: 'New order', icon: '+' },
