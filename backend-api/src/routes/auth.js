@@ -58,7 +58,7 @@ router.post('/login', authLimiter, async (req, res) => {
     if (!data) return;
 
     const [rows] = await pool.query(
-        'SELECT id, email, password_hash, full_name, phone, role, email_verified_at, session_version FROM users WHERE email = ?',
+        'SELECT id, email, password_hash, full_name, phone, role, staff_role, email_verified_at, session_version FROM users WHERE email = ?',
         [data.email]
     );
     const user = rows[0];
@@ -79,6 +79,9 @@ router.post('/login', authLimiter, async (req, res) => {
         return res.status(401).json({ error: 'Incorrect email or password.' });
     }
 
+    if (user.role === 'admin' && user.staff_role === 'disabled') {
+        return res.status(403).json({ error: 'This dispatch account has been disabled. Ask the account owner.' });
+    }
     setSessionCookie(res, user, user.session_version);
     res.json({ user: publicUser(user) });
 });

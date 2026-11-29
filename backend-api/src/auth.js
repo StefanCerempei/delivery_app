@@ -37,6 +37,8 @@ export function publicUser(row) {
         fullName: row.full_name,
         phone: row.phone,
         role: row.role,
+        // doar pentru echipa dispeceratului: 'owner' sau 'dispatcher'
+        staffRole: row.role === 'admin' ? row.staff_role || 'owner' : null,
         emailVerified: Boolean(row.email_verified_at)
     };
 }
@@ -49,12 +51,13 @@ export async function loadUser(req, _res, next) {
         const payload = jwt.verify(token, config.jwtSecret);
         // Citim din DB la fiecare cerere: un cont șters sau retrogradat pierde accesul imediat.
         const [rows] = await pool.query(
-            'SELECT id, email, full_name, phone, role, email_verified_at, session_version FROM users WHERE id = ?',
+            'SELECT id, email, full_name, phone, role, staff_role, email_verified_at, session_version FROM users WHERE id = ?',
             [Number(payload.sub)]
         );
         const row = rows[0];
         // După o schimbare/resetare de parolă, sesiunile vechi (alte dispozitive) nu mai sunt valabile.
-        if (row && (payload.sv ?? 0) === row.session_version) {
+        // Un membru al echipei dezactivat pierde accesul imediat
+        if (row && (payload.sv ?? 0) === row.session_version && !(row.role === 'admin' && row.staff_role === 'disabled')) {
             req.user = publicUser(row);
             req.sessionVersion = row.session_version;
         }
@@ -72,6 +75,15 @@ export function requireAuth(req, res, next) {
 export function requireAdmin(req, res, next) {
     if (!req.user) return res.status(401).json({ error: 'Please log in first.' });
     if (req.user.role !== 'admin') return res.status(403).json({ error: 'Dispatcher access only.' });
+    next();
+}
+
+/** Doar proprietarul (owner): tarife, venituri, rambursări, coduri de discount, echipa. */
+export function requireOwner(req, res, next) {
+    if (!req.user) return res.status(401).json({ error: 'Please log in first.' });
+    if (req.user.role !== 'admin' || req.user.staffRole !== 'owner') {
+        return res.status(403).json({ error: 'Only the account owner can do this.', code: 'OWNER_ONLY' });
+    }
     next();
 }
 

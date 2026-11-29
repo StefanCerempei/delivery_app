@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { pool } from '../db.js';
-import { requireAdmin } from '../auth.js';
+import { requireAdmin, requireOwner } from '../auth.js';
 import { statusSchema, driverSchema, assignDriverSchema, adminOrderUpdateSchema, discountCodeSchema, adminCreateOrderSchema, parseBody } from '../validation.js';
 import crypto from 'node:crypto';
 import { insertOrderRow, newOrderCode } from '../orders.js';
@@ -489,7 +489,7 @@ router.get('/schedule', async (req, res) => {
  * și alte costuri), după ziua jobului. Intră comenzile plătite online sau confirmate, neanulate;
  * manopera intră când jobul are Arrived + Completed. Comenzile plătite și apoi anulate se arată separat.
  */
-router.get('/revenue', async (req, res) => {
+router.get('/revenue', requireOwner, async (req, res) => {
     const from = parseDateOnly(req.query.from);
     const to = parseDateOnly(req.query.to);
     if (!from || !to || to < from || (to - from) / 864e5 > 366) {
@@ -637,7 +637,7 @@ router.post('/drivers/:id/logout', async (req, res) => {
 
 /** Setările dispeceratului (ex. trimiterea automată a cererilor de plată pentru manoperă). */
 router.get('/settings', async (req, res) => res.json({ settings: await getSettings() }));
-router.patch('/settings', async (req, res) => {
+router.patch('/settings', requireOwner, async (req, res) => {
     if (typeof req.body?.laborAutoRequest === 'boolean') await setSetting('labor_auto_request', req.body.laborAutoRequest);
     res.json({ settings: await getSettings() });
 });
@@ -924,13 +924,84 @@ router.post('/orders/:code/payment-link', async (req, res) => {
     res.json({ order, paymentLink: link });
 });
 
+/* ================= Echipa dispeceratului ================= */
+const STAFF_ROLES = ['owner', 'dispatcher'];
+const teamRow = (r) => ({
+    id: r.id,
+    fullName: r.full_name,
+    email: r.email,
+    staffRole: r.staff_role || 'owner',
+    createdAt: new Date(r.created_at).toISOString()
+});
+async function listTeam() {
+    const [rows] = await pool.query("SELECT id, full_name, email, staff_role, created_at FROM users WHERE role = 'admin' ORDER BY created_at");
+    return rows.map(teamRow);
+}
+async function activeOwners(exceptId) {
+    const [[r]] = await pool.query(
+        "SELECT COUNT(*) AS n FROM users WHERE role = 'admin' AND COALESCE(staff_role, 'owner') = 'owner' AND id <> ?",
+        [exceptId || 0]
+    );
+    return Number(r.n);
+}
+
+router.get('/team', requireOwner, async (_req, res) => res.json({ team: await listTeam() }));
+
+/** POST /admin/team { fullName, email, password, staffRole } — un membru nou al echipei. */
+router.post('/team', requireOwner, async (req, res) => {
+    const fullName = String(req.body?.fullName || '').trim();
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const password = String(req.body?.password || '');
+    const staffRole = STAFF_ROLES.includes(req.body?.staffRole) ? req.body.staffRole : 'dispatcher';
+    if (fullName.length < 2) return res.status(400).json({ error: 'Enter the full name.' });
+    if (!/^\S+@\S+\.\S+$/.test(email)) return res.status(400).json({ error: 'Enter a valid email.' });
+    if (password.length < 10) return res.status(400).json({ error: 'The password must be at least 10 characters.' });
+    const [[existing]] = await pool.query('SELECT id, role FROM users WHERE email = ?', [email]);
+    if (existing && existing.role !== 'admin') {
+        return res.status(409).json({ error: 'This email already belongs to a customer account. Use another email for dispatch.' });
+    }
+    const hash = await bcrypt.hash(password, 12);
+    if (existing) {
+        await pool.query("UPDATE users SET full_name = ?, password_hash = ?, staff_role = ?, session_version = session_version + 1 WHERE id = ?", [
+            fullName, hash, staffRole, existing.id
+        ]);
+    } else {
+        await pool.query("INSERT INTO users (email, password_hash, full_name, role, staff_role, email_verified_at) VALUES (?, ?, ?, 'admin', ?, UTC_TIMESTAMP())", [
+            email, hash, fullName, staffRole
+        ]);
+    }
+    console.log(`[reloq] Echipa: ${req.user.email} a adăugat ${email} (${staffRole})`);
+    res.status(201).json({ team: await listTeam() });
+});
+
+/** PATCH /admin/team/:id { staffRole?: owner|dispatcher|disabled, password? } */
+router.patch('/team/:id', requireOwner, async (req, res) => {
+    const id = Number(req.params.id);
+    const [[row]] = await pool.query("SELECT id, staff_role FROM users WHERE id = ? AND role = 'admin'", [id]);
+    if (!row) return res.status(404).json({ error: 'Team member not found.' });
+    const { staffRole, password } = req.body || {};
+    if (staffRole !== undefined) {
+        if (![...STAFF_ROLES, 'disabled'].includes(staffRole)) return res.status(400).json({ error: 'Unknown role.' });
+        if (id === req.user.id && staffRole !== 'owner') return res.status(400).json({ error: 'You can’t change your own role.' });
+        if ((row.staff_role || 'owner') === 'owner' && staffRole !== 'owner' && (await activeOwners(id)) === 0) {
+            return res.status(400).json({ error: 'There must be at least one owner.' });
+        }
+        await pool.query('UPDATE users SET staff_role = ?, session_version = session_version + ? WHERE id = ?', [staffRole, staffRole === 'disabled' ? 1 : 0, id]);
+    }
+    if (password !== undefined) {
+        if (String(password).length < 10) return res.status(400).json({ error: 'The password must be at least 10 characters.' });
+        await pool.query('UPDATE users SET password_hash = ?, session_version = session_version + 1 WHERE id = ?', [await bcrypt.hash(String(password), 12), id]);
+    }
+    res.json({ team: await listTeam() });
+});
+
 /* ================= Tarife (pagina Pricing) ================= */
 router.get('/pricing', async (_req, res) => {
     res.json({ pricing: currentPricing(), updated: await pricingUpdatedInfo() });
 });
 
 /** PUT /admin/pricing { serviceFee, vehicles: { id: { reservationPerMin, perMile, laborPerMin } } } — în dolari. */
-router.put('/pricing', async (req, res) => {
+router.put('/pricing', requireOwner, async (req, res) => {
     const { pricing, error } = validatePricing(req.body);
     if (error) return res.status(400).json({ error });
     await savePricing(pricing, req.user);
@@ -938,7 +1009,7 @@ router.put('/pricing', async (req, res) => {
     res.json({ pricing: currentPricing(), updated: await pricingUpdatedInfo() });
 });
 
-router.post('/pricing/reset', async (req, res) => {
+router.post('/pricing/reset', requireOwner, async (req, res) => {
     await resetPricing(req.user);
     res.json({ pricing: currentPricing(), updated: await pricingUpdatedInfo() });
 });
@@ -948,7 +1019,7 @@ router.get('/discounts', async (_req, res) => {
     res.json({ discounts: await listDiscounts() });
 });
 
-router.post('/discounts', async (req, res) => {
+router.post('/discounts', requireOwner, async (req, res) => {
     const data = parseBody(discountCodeSchema, req, res);
     if (!data) return;
     try {
@@ -961,7 +1032,7 @@ router.post('/discounts', async (req, res) => {
 });
 
 /** Pornește / oprește un cod (codurile folosite nu se șterg, ca să rămână istoricul). */
-router.patch('/discounts/:id', async (req, res) => {
+router.patch('/discounts/:id', requireOwner, async (req, res) => {
     const active = req.body?.active;
     if (typeof active !== 'boolean') return res.status(400).json({ error: 'Send active: true or false.' });
     const [r] = await pool.query('UPDATE discount_codes SET active = ? WHERE id = ?', [active ? 1 : 0, req.params.id]);

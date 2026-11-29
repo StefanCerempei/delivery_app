@@ -8,6 +8,7 @@ import AdminSchedule from './AdminSchedule';
 import AdminRevenue from './AdminRevenue';
 import AdminDiscounts from './AdminDiscounts';
 import AdminPricing from './AdminPricing';
+import AdminTeam from './AdminTeam';
 import AdminOrderCreate from './AdminOrderCreate';
 import InstallApp from '../components/InstallApp';
 import { useAuth, initials } from '../context/AuthContext';
@@ -178,24 +179,27 @@ const AdminDashboard = () => {
         URL.revokeObjectURL(url);
     };
 
+    // Dispecerii nu văd tarifele, veniturile, codurile de discount și echipa (doar proprietarul)
+    const isOwner = user?.staffRole !== 'dispatcher';
     const NAV = [
         { id: 'overview', label: 'Overview', icon: '▚' },
         { id: 'new_order', label: 'New order', icon: '+' },
         { id: 'schedule', label: 'Schedule', icon: '▦' },
         { id: 'orders', label: 'Orders', icon: '☰' },
         { id: 'drivers', label: 'Drivers', icon: '⛟' },
-        { id: 'revenue', label: 'Revenue', icon: '$' },
-        { id: 'pricing', label: 'Pricing', icon: '¤' },
-        { id: 'discounts', label: 'Discounts', icon: '%' },
-        { id: 'customers', label: 'Customers', icon: '◎' }
-    ];
+        { id: 'revenue', label: 'Revenue', icon: '$', owner: true },
+        { id: 'pricing', label: 'Pricing', icon: '¤', owner: true },
+        { id: 'discounts', label: 'Discounts', icon: '%', owner: true },
+        { id: 'customers', label: 'Customers', icon: '◎' },
+        { id: 'team', label: 'Team', icon: '☺', owner: true }
+    ].filter((n) => isOwner || !n.owner);
 
     const KPIS = [
         { label: 'Total orders', value: counts.all, tone: '' },
         { label: 'To confirm', value: (counts.pending_payment || 0) + (counts.paid || 0), tone: 'pending_payment' },
         { label: 'Active jobs', value: (counts.confirmed || 0) + (counts.en_route || 0), tone: 'en_route' },
         { label: 'Completed', value: counts.completed, tone: 'completed' },
-        { label: 'Booked revenue', value: formatPrice(revenue), tone: 'accent' }
+        ...(isOwner ? [{ label: 'Booked revenue', value: formatPrice(revenue), tone: 'accent' }] : [])
     ];
 
     return (
@@ -344,7 +348,7 @@ const AdminDashboard = () => {
                     {view === 'schedule' && <AdminSchedule drivers={drivers} onOpen={openOrder} refreshKey={refreshKey} />}
 
                     {/* ---------- REVENUE ---------- */}
-                    {view === 'revenue' && <AdminRevenue refreshKey={refreshKey} />}
+                    {view === 'revenue' && isOwner && <AdminRevenue refreshKey={refreshKey} />}
 
                     {/* ---------- COMANDĂ NOUĂ (telefon) ---------- */}
                     {view === 'new_order' && (
@@ -359,8 +363,9 @@ const AdminDashboard = () => {
                     )}
 
                     {/* ---------- DISCOUNTS ---------- */}
-                    {view === 'discounts' && <AdminDiscounts />}
-                    {view === 'pricing' && <AdminPricing />}
+                    {view === 'discounts' && isOwner && <AdminDiscounts />}
+                    {view === 'pricing' && isOwner && <AdminPricing />}
+                    {view === 'team' && isOwner && <AdminTeam />}
 
                     {/* ---------- DRIVERS ---------- */}
                     {view === 'drivers' && (
