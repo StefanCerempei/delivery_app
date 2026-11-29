@@ -28,12 +28,12 @@ const businessToday = () =>
     new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
 
 /** Comandă nouă din dispecerat (client la telefon). Prețul îl calculează serverul, ca pe site. */
-const AdminOrderCreate = ({ drivers = [], onCreated, onCancel }) => {
+const AdminOrderCreate = ({ drivers = [], initialCustomer = null, onCreated, onCancel }) => {
     // Clientul
     const [mode, setMode] = useState('existing');
     const [query, setQuery] = useState('');
     const [results, setResults] = useState([]);
-    const [customer, setCustomer] = useState(null);
+    const [customer, setCustomer] = useState(initialCustomer);
     const [newCustomer, setNewCustomer] = useState({ fullName: '', email: '', phone: '' });
 
     // Mutarea

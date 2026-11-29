@@ -35,6 +35,9 @@ export async function migrate() {
     await addColumnIfMissing('users', 'deleted_at', 'DATETIME NULL AFTER session_version');
     // Echipa dispeceratului: owner (tot) / dispatcher (fără tarife, venituri, rambursări, echipă) / disabled
     await addColumnIfMissing('users', 'staff_role', 'VARCHAR(20) NULL AFTER role');
+    // Fișa clientului în dispecerat: note interne și etichete (VIP, Commercial…)
+    await addColumnIfMissing('users', 'crm_notes', 'TEXT NULL AFTER deleted_at');
+    await addColumnIfMissing('users', 'crm_tags', 'VARCHAR(300) NULL AFTER crm_notes');
     await pool.query("UPDATE users SET staff_role = 'owner' WHERE role = 'admin' AND staff_role IS NULL");
     await addColumnIfMissing('users', 'stripe_customer_id', 'VARCHAR(64) NULL AFTER deleted_at');
     await addColumnIfMissing('orders', 'paid_at', 'DATETIME NULL AFTER card_last4');

@@ -1107,3 +1107,34 @@ a.crm-ghost-btn { display: inline-flex; align-items: center; text-decoration: no
 }
 /* Pe telefon „New order” e în meniu (pagină separată): butonul din bara de sus nu mai e nevoie */
 @media (max-width: 860px) { .crm-new-order { display: none; } }
+
+/* ===== Fișa clientului ===== */
+.clickable-row { cursor: pointer; }
+.clickable-row:hover td { background: rgba(255, 255, 255, 0.025); }
+.crm-back { margin-bottom: 12px; }
+.crm-profile-head { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.cell-avatar.big { width: 56px; height: 56px; font-size: 18px; }
+.crm-profile-id { flex: 1; min-width: 200px; display: flex; flex-direction: column; gap: 3px; }
+.crm-profile-id h3 { margin: 0; padding: 0; border: none; font-size: 20px; text-transform: none; letter-spacing: 0; color: var(--text); font-family: var(--font-display, inherit); }
+.crm-profile-id span { color: var(--text-2); font-size: 14px; }
+.crm-profile-id small { color: var(--muted); font-size: 12px; }
+.crm-profile-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.crm-kpis { margin: 14px 0; }
+.crm-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.crm-tags.small { margin-top: 3px; }
+.crm-tag { padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: rgba(255, 255, 255, 0.07); color: var(--text-2); }
+.crm-tag.vip { background: rgba(250, 204, 21, 0.15); color: #facc15; }
+.crm-tag.bad { background: rgba(251, 113, 133, 0.15); color: #fb7185; }
+.crm-subhead { margin-top: 18px !important; }
+.crm-tag-btn { padding: 6px 11px; border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 999px; background: none; color: var(--muted); font: inherit; font-size: 12.5px; cursor: pointer; }
+.crm-tag-btn.on { border-color: var(--accent, #ff3f34); color: var(--text); background: rgba(255, 63, 52, 0.1); }
+.crm-tag-add { display: flex; gap: 8px; margin-top: 10px; }
+.crm-tag-add input { flex: 1; min-width: 0; }
+.crm-addresses { margin: 0; padding-left: 18px; color: var(--text-2); font-size: 13px; line-height: 1.7; }
+.crm-orders { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.crm-orders button { width: 100%; display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 12px; background: rgba(255, 255, 255, 0.02); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.crm-orders button:hover { border-color: rgba(255, 63, 52, 0.45); }
+.crm-orders button > div:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.crm-orders span { font-size: 13px; color: var(--text-2); }
+.crm-orders small { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crm-order-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }

@@ -924,6 +924,112 @@ router.post('/orders/:code/payment-link', async (req, res) => {
     res.json({ order, paymentLink: link });
 });
 
+/* ================= Clienți (CRM) ================= */
+const PAID_STATUSES = "('paid', 'confirmed', 'en_route', 'completed')";
+const tagsOf = (v) => String(v || '').split(',').map((t) => t.trim()).filter(Boolean);
+
+/** GET /admin/crm/customers?q=&tag= — clienții cu numărul de comenzi, sumele plătite și etichete. */
+router.get('/crm/customers', async (req, res) => {
+    const q = String(req.query.q || '').trim();
+    const tag = String(req.query.tag || '').trim();
+    const like = `%${q.replace(/[%_]/g, '')}%`;
+    const where = ["u.role = 'customer'", 'u.deleted_at IS NULL'];
+    const params = [];
+    if (q) {
+        where.push('(u.full_name LIKE ? OR u.email LIKE ? OR u.phone LIKE ?)');
+        params.push(like, like, like);
+    }
+    if (tag) {
+        where.push('FIND_IN_SET(?, REPLACE(u.crm_tags, \', \', \',\'))');
+        params.push(tag);
+    }
+    const [rows] = await pool.query(
+        `SELECT u.id, u.full_name, u.email, u.phone, u.crm_tags, u.created_at,
+                COUNT(o.id) AS orders,
+                SUM(o.status IN ${PAID_STATUSES}) AS paid_orders,
+                COALESCE(SUM(CASE WHEN o.status IN ${PAID_STATUSES} THEN o.total_cents END), 0) AS booking_cents,
+                COALESCE(SUM(CASE WHEN o.labor_status IN ('paid', 'paid_cash') THEN o.labor_cents END), 0) AS labor_cents,
+                MAX(o.scheduled_for) AS last_move
+         FROM users u LEFT JOIN orders o ON o.user_id = u.id AND o.status <> 'pending_payment'
+         WHERE ${where.join(' AND ')}
+         GROUP BY u.id ORDER BY MAX(o.created_at) IS NULL, MAX(o.created_at) DESC, u.created_at DESC LIMIT 500`,
+        params
+    );
+    const [[tagRows]] = await pool.query("SELECT GROUP_CONCAT(crm_tags) AS t FROM users WHERE role = 'customer' AND crm_tags <> ''");
+    const allTags = [...new Set(tagsOf(tagRows?.t))].sort();
+    res.json({
+        tags: allTags,
+        customers: rows.map((r) => ({
+            id: r.id,
+            fullName: r.full_name,
+            email: r.email,
+            phone: r.phone,
+            tags: tagsOf(r.crm_tags),
+            orders: Number(r.orders),
+            paidOrders: Number(r.paid_orders || 0),
+            totalSpent: (Number(r.booking_cents) + Number(r.labor_cents)) / 100,
+            lastMove: r.last_move ? new Date(r.last_move).toISOString() : null,
+            since: new Date(r.created_at).toISOString()
+        }))
+    });
+});
+
+/** GET /admin/crm/customers/:id — fișa clientului: date, note, etichete, comenzi, totaluri, adrese folosite. */
+router.get('/crm/customers/:id', async (req, res) => {
+    const [[u]] = await pool.query("SELECT id, full_name, email, phone, crm_notes, crm_tags, created_at, email_verified_at FROM users WHERE id = ? AND role = 'customer'", [
+        req.params.id
+    ]);
+    if (!u) return res.status(404).json({ error: 'Customer not found.' });
+    const [rows] = await pool.query(`${ORDER_WITH_CUSTOMER_SQL} WHERE o.user_id = ? ORDER BY o.created_at DESC LIMIT 200`, [u.id]);
+    const orders = rows.map((r) => toOrderDto(r, { includeCustomer: true, includeDriver: true }));
+    const paid = orders.filter((o) => ['paid', 'confirmed', 'en_route', 'completed'].includes(o.status));
+    const booking = paid.reduce((n, o) => n + (o.totalAmount || 0), 0);
+    const labor = orders.reduce((n, o) => n + (['paid', 'paid_cash'].includes(o.laborBilling?.status) ? o.laborBilling.amount || 0 : 0), 0);
+    const addresses = [...new Set(orders.flatMap((o) => [o.pickup?.address, o.dropoff?.address]).filter(Boolean))].slice(0, 10);
+    res.json({
+        customer: {
+            id: u.id,
+            fullName: u.full_name,
+            email: u.email,
+            phone: u.phone,
+            notes: u.crm_notes || '',
+            tags: tagsOf(u.crm_tags),
+            since: new Date(u.created_at).toISOString(),
+            emailVerified: Boolean(u.email_verified_at)
+        },
+        totals: {
+            orders: orders.filter((o) => o.status !== 'pending_payment').length,
+            completed: orders.filter((o) => o.status === 'completed').length,
+            cancelled: orders.filter((o) => o.status === 'cancelled').length,
+            booking: Math.round(booking * 100) / 100,
+            labor: Math.round(labor * 100) / 100,
+            total: Math.round((booking + labor) * 100) / 100
+        },
+        addresses,
+        orders
+    });
+});
+
+/** PATCH /admin/crm/customers/:id { notes?, tags? } */
+router.patch('/crm/customers/:id', async (req, res) => {
+    const sets = [];
+    const params = [];
+    if (req.body?.notes !== undefined) {
+        sets.push('crm_notes = ?');
+        params.push(String(req.body.notes).slice(0, 5000) || null);
+    }
+    if (req.body?.tags !== undefined) {
+        const tags = [...new Set((Array.isArray(req.body.tags) ? req.body.tags : []).map((t) => String(t).trim().replace(/,/g, ' ').slice(0, 30)).filter(Boolean))].slice(0, 10);
+        sets.push('crm_tags = ?');
+        params.push(tags.join(', ') || null);
+    }
+    if (!sets.length) return res.status(400).json({ error: 'Nothing to update.' });
+    const [r] = await pool.query(`UPDATE users SET ${sets.join(', ')} WHERE id = ? AND role = 'customer'`, [...params, req.params.id]);
+    if (!r.affectedRows) return res.status(404).json({ error: 'Customer not found.' });
+    const [[u]] = await pool.query('SELECT crm_notes, crm_tags FROM users WHERE id = ?', [req.params.id]);
+    res.json({ notes: u.crm_notes || '', tags: tagsOf(u.crm_tags) });
+});
+
 /* ================= Echipa dispeceratului ================= */
 const STAFF_ROLES = ['owner', 'dispatcher'];
 const teamRow = (r) => ({

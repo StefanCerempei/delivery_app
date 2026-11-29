@@ -9,6 +9,7 @@ import AdminRevenue from './AdminRevenue';
 import AdminDiscounts from './AdminDiscounts';
 import AdminPricing from './AdminPricing';
 import AdminTeam from './AdminTeam';
+import AdminCustomers from './AdminCustomers';
 import AdminOrderCreate from './AdminOrderCreate';
 import InstallApp from '../components/InstallApp';
 import { useAuth, initials } from '../context/AuthContext';
@@ -44,6 +45,7 @@ const AdminDashboard = () => {
     // Crește la fiecare reîncărcare, ca și calendarul să se reîmprospăteze
     const [refreshKey, setRefreshKey] = useState(0);
     const [view, setView] = useState('overview'); // overview | orders | drivers | customers
+    const [newOrderCustomer, setNewOrderCustomer] = useState(null); // comandă nouă din fișa clientului
     const [statusFilter, setStatusFilter] = useState('all');
     const [search, setSearch] = useState('');
     // Meniul pe tot ecranul (telefon): se deschide cu butonul hamburger, se închide cu X
@@ -86,6 +88,7 @@ const AdminDashboard = () => {
     }, [menuOpen]);
 
     const selectView = (id) => {
+        if (id !== 'new_order') setNewOrderCustomer(null);
         setView(id);
         setMenuOpen(false);
         window.scrollTo(0, 0);
@@ -134,28 +137,6 @@ const AdminDashboard = () => {
     );
 
     // Clienți derivați din comenzi (grupați pe email).
-    const customers = useMemo(() => {
-        const map = new Map();
-        for (const o of orders) {
-            const key = o.customer?.email || o.customer?.phone || o.id;
-            const prev = map.get(key) || {
-                name: o.customer?.fullName || '—',
-                email: o.customer?.email || '',
-                phone: o.customer?.phone || '',
-                orders: 0,
-                value: 0,
-                last: o.createdAt
-            };
-            prev.orders += 1;
-            if (REVENUE_STATUSES.includes(o.status)) prev.value += o.totalAmount || 0;
-            if (new Date(o.createdAt) > new Date(prev.last)) prev.last = o.createdAt;
-            map.set(key, prev);
-        }
-        const q = search.trim().toLowerCase();
-        return [...map.values()]
-            .filter((c) => !q || [c.name, c.email, c.phone].some((v) => String(v).toLowerCase().includes(q)))
-            .sort((a, b) => new Date(b.last) - new Date(a.last));
-    }, [orders, search]);
 
     const openOrder = (id) => navigate(`/admin/order/${id}`);
 
@@ -353,7 +334,9 @@ const AdminDashboard = () => {
                     {/* ---------- COMANDĂ NOUĂ (telefon) ---------- */}
                     {view === 'new_order' && (
                         <AdminOrderCreate
+                            key={newOrderCustomer?.id || 'new'}
                             drivers={drivers}
+                            initialCustomer={newOrderCustomer}
                             onCreated={({ order }) => {
                                 load();
                                 openOrder(order.id);
@@ -374,46 +357,14 @@ const AdminDashboard = () => {
 
                     {/* ---------- CUSTOMERS ---------- */}
                     {view === 'customers' && (
-                        <div className="admin-table-container">
-                            <table className="admin-table">
-                                <thead>
-                                    <tr>
-                                        <th>Customer</th>
-                                        <th>Contact</th>
-                                        <th>Orders</th>
-                                        <th>Booked value</th>
-                                        <th>Last order</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {loading ? (
-                                        <tr><td colSpan="5"><PageLoader label="Loading customers…" compact /></td></tr>
-                                    ) : customers.length === 0 ? (
-                                        <tr><td colSpan="5" className="empty-state">No customers yet.</td></tr>
-                                    ) : (
-                                        customers.map((c) => (
-                                            <tr key={c.email || c.phone || c.name}>
-                                                <td>
-                                                    <div className="cell-user">
-                                                        <span className="cell-avatar">{initials(c.name)}</span>
-                                                        <strong>{c.name}</strong>
-                                                    </div>
-                                                </td>
-                                                <td>
-                                                    <div className="client-info">
-                                                        <span>{c.email || '—'}</span>
-                                                        <small>{c.phone || ''}</small>
-                                                    </div>
-                                                </td>
-                                                <td>{c.orders}</td>
-                                                <td><strong>{formatPrice(c.value)}</strong></td>
-                                                <td>{fmtDate(c.last)}</td>
-                                            </tr>
-                                        ))
-                                    )}
-                                </tbody>
-                            </table>
-                        </div>
+                        <AdminCustomers
+                            search={search}
+                            onOpenOrder={openOrder}
+                            onNewOrder={(c) => {
+                                setNewOrderCustomer(c);
+                                selectView('new_order');
+                            }}
+                        />
                     )}
                 </div>
             </main>
