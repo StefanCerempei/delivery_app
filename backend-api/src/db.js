@@ -86,6 +86,11 @@ export async function migrate() {
     await addColumnIfMissing('orders', 'payment_link_expires_at', 'DATETIME NULL AFTER payment_link_url');
     // Chitanța finală (client) + PDF-ul oficial (firmă) trimise o singură dată
     await addColumnIfMissing('orders', 'receipt_sent_at', 'DATETIME NULL AFTER payment_link_expires_at');
+    // Tarifele editabile (JSON) nu încap în 255 de caractere
+    const [[vcol]] = await pool.query(
+        "SELECT DATA_TYPE AS t FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'app_settings' AND COLUMN_NAME = 'value'"
+    );
+    if (vcol && vcol.t !== 'text') await pool.query('ALTER TABLE app_settings MODIFY value TEXT NOT NULL');
     await addIndexIfMissing('orders', 'uq_orders_driver_token', 'UNIQUE KEY uq_orders_driver_token (driver_token)');
     await addIndexIfMissing('orders', 'idx_orders_scheduled', 'KEY idx_orders_scheduled (scheduled_for)');
     await ensureStatusEnum();

@@ -16,7 +16,7 @@ import { listDiscounts } from '../discounts.js';
 import { logChanges, orderHistory } from '../audit.js';
 import { signaturesFor, signatureImage } from '../signatures.js';
 import { receiptData, buildReceiptPdf, sendFinalReceipts } from '../receipts.js';
-import { getTrip, priceFor, priceLines } from '../pricing.js';
+import { getTrip, priceFor, priceLines, currentPricing, validatePricing, savePricing, resetPricing, pricingUpdatedInfo } from '../pricing.js';
 import { scheduleLabel } from './orders.js';
 import { businessTodayUTC } from '../time.js';
 import { toOrderDto, ORDER_WITH_CUSTOMER_SQL, laborActual } from '../orders.js';
@@ -922,6 +922,25 @@ router.post('/orders/:code/payment-link', async (req, res) => {
     const order = await loadOrder(req.params.code);
     if (req.body?.email !== false) await waitForMail(notifyPaymentLink(order, link.url, link.expiresAt));
     res.json({ order, paymentLink: link });
+});
+
+/* ================= Tarife (pagina Pricing) ================= */
+router.get('/pricing', async (_req, res) => {
+    res.json({ pricing: currentPricing(), updated: await pricingUpdatedInfo() });
+});
+
+/** PUT /admin/pricing { serviceFee, vehicles: { id: { reservationPerMin, perMile, laborPerMin } } } — în dolari. */
+router.put('/pricing', async (req, res) => {
+    const { pricing, error } = validatePricing(req.body);
+    if (error) return res.status(400).json({ error });
+    await savePricing(pricing, req.user);
+    console.log(`[reloq] Tarife modificate de ${req.user?.email}: ${JSON.stringify(pricing)}`);
+    res.json({ pricing: currentPricing(), updated: await pricingUpdatedInfo() });
+});
+
+router.post('/pricing/reset', async (req, res) => {
+    await resetPricing(req.user);
+    res.json({ pricing: currentPricing(), updated: await pricingUpdatedInfo() });
 });
 
 /* ================= Coduri de discount ================= */

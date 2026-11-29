@@ -7,6 +7,7 @@ import AdminDrivers from './AdminDrivers';
 import AdminSchedule from './AdminSchedule';
 import AdminRevenue from './AdminRevenue';
 import AdminDiscounts from './AdminDiscounts';
+import AdminPricing from './AdminPricing';
 import AdminOrderCreate from './AdminOrderCreate';
 import InstallApp from '../components/InstallApp';
 import { useAuth, initials } from '../context/AuthContext';
@@ -183,6 +184,7 @@ const AdminDashboard = () => {
         { id: 'orders', label: 'Orders', icon: '☰' },
         { id: 'drivers', label: 'Drivers', icon: '⛟' },
         { id: 'revenue', label: 'Revenue', icon: '$' },
+        { id: 'pricing', label: 'Pricing', icon: '¤' },
         { id: 'discounts', label: 'Discounts', icon: '%' },
         { id: 'customers', label: 'Customers', icon: '◎' }
     ];
@@ -357,6 +359,7 @@ const AdminDashboard = () => {
 
                     {/* ---------- DISCOUNTS ---------- */}
                     {view === 'discounts' && <AdminDiscounts />}
+                    {view === 'pricing' && <AdminPricing />}
 
                     {/* ---------- DRIVERS ---------- */}
                     {view === 'drivers' && (

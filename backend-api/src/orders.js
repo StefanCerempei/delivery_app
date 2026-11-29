@@ -29,7 +29,8 @@ function orderPrice(row, vehicle) {
                     ? Math.round(Number(row.time_cost_cents) / (Number(row.outbound_mins) + Number(row.return_mins)))
                     : vehicle?.reservationCentsPerMin || 0,
             crew: vehicle?.crew || 1,
-            perMileCents: vehicle?.perMileCents || 0,
+            // tariful pe milă folosit atunci (din suma salvată), nu cel de azi
+            perMileCents: Number(row.distance_miles) > 0 ? Math.round(Number(row.distance_cost_cents) / Number(row.distance_miles)) : vehicle?.perMileCents || 0,
             outboundMins: Number(row.outbound_mins),
             returnMins: Number(row.return_mins),
             distanceMiles: Number(row.distance_miles)

@@ -15,7 +15,8 @@ export const GARAGE = {
     lng: Number(process.env.GARAGE_LNG) || -71.1744
 };
 
-export const SERVICE_FEE_CENTS = 2900; // $29.00 / rezervare
+// Valoare implicită; dispecerul o poate schimba (pagina Pricing) — vezi loadPricing() mai jos.
+export let SERVICE_FEE_CENTS = 2900; // $29.00 / rezervare
 
 // Tarifele RELOQ (din 28 nov 2026), pe vehicul, în cenți:
 //   reservationCentsPerMin — taxa de rezervare pe minut de condus (garaj → pickup + destinație → garaj)
@@ -172,4 +173,93 @@ export function priceLines(p) {
             detail: 'Billed after completion — actual time from crew arrival at pickup to job completion at the destination.'
         }
     };
+}
+
+/* ======================= Tarife modificabile din dispecerat ======================= */
+// Valorile implicite de mai sus se pot înlocui din pagina „Pricing” a dispeceratului.
+// Se salvează în app_settings („pricing”, JSON în cenți) și se aplică imediat rezervărilor noi.
+// Comenzile existente își păstrează prețul și tarifele salvate pe ele.
+const RATE_KEYS = ['reservationCentsPerMin', 'perMileCents', 'laborCentsPerMin'];
+const DEFAULTS = {
+    serviceFeeCents: SERVICE_FEE_CENTS,
+    vehicles: Object.fromEntries(Object.entries(VEHICLES).map(([id, v]) => [id, Object.fromEntries(RATE_KEYS.map((k) => [k, v[k]]))]))
+};
+
+/** Tarifele curente, în cenți. */
+export function currentPricing() {
+    return {
+        serviceFeeCents: SERVICE_FEE_CENTS,
+        vehicles: Object.fromEntries(
+            Object.entries(VEHICLES).map(([id, v]) => [id, { name: v.name, crewLabel: v.crewLabel, ...Object.fromEntries(RATE_KEYS.map((k) => [k, v[k]])) }])
+        )
+    };
+}
+
+/** Aplică un set de tarife (validat) în memorie. */
+function applyPricing(p) {
+    if (!p) return;
+    if (Number.isInteger(p.serviceFeeCents)) SERVICE_FEE_CENTS = p.serviceFeeCents;
+    for (const [id, rates] of Object.entries(p.vehicles || {})) {
+        if (!VEHICLES[id]) continue;
+        for (const k of RATE_KEYS) if (Number.isInteger(rates?.[k])) VEHICLES[id][k] = rates[k];
+    }
+}
+
+/** Verifică tarifele trimise din dispecerat; întoarce { pricing } sau { error }. Limite de siguranță în cenți. */
+export function validatePricing(input) {
+    const cents = (v) => Math.round(Number(v) * 100);
+    const inRange = (c, min, max) => Number.isInteger(c) && c >= min && c <= max;
+    const out = { serviceFeeCents: cents(input?.serviceFee), vehicles: {} };
+    if (!inRange(out.serviceFeeCents, 0, 50000)) return { error: 'Service fee must be between $0 and $500.' };
+    for (const id of Object.keys(VEHICLES)) {
+        const v = input?.vehicles?.[id] || {};
+        const r = { reservationCentsPerMin: cents(v.reservationPerMin), perMileCents: cents(v.perMile), laborCentsPerMin: cents(v.laborPerMin) };
+        if (!inRange(r.reservationCentsPerMin, 0, 2000)) return { error: `${VEHICLES[id].name}: reservation must be between $0 and $20 per minute.` };
+        if (!inRange(r.perMileCents, 0, 5000)) return { error: `${VEHICLES[id].name}: transportation must be between $0 and $50 per mile.` };
+        if (!inRange(r.laborCentsPerMin, 0, 2000)) return { error: `${VEHICLES[id].name}: labor must be between $0 and $20 per minute.` };
+        out.vehicles[id] = r;
+    }
+    return { pricing: out };
+}
+
+/** La pornire: tarifele salvate din dispecerat (dacă există). */
+export async function loadPricing() {
+    try {
+        const { pool } = await import('./db.js');
+        const [[row]] = await pool.query("SELECT value FROM app_settings WHERE name = 'pricing'");
+        if (row?.value) applyPricing(JSON.parse(row.value));
+    } catch (err) {
+        console.warn(`[reloq] Tarifele salvate nu au putut fi citite (se folosesc cele implicite): ${err.message}`);
+    }
+}
+
+/** Salvează tarifele noi (dispecer) și le aplică imediat. */
+export async function savePricing(pricing, actor) {
+    const { pool } = await import('./db.js');
+    const value = JSON.stringify(pricing);
+    await pool.query(
+        "INSERT INTO app_settings (name, value) VALUES ('pricing', ?) ON DUPLICATE KEY UPDATE value = VALUES(value)",
+        [value]
+    );
+    const meta = JSON.stringify({ at: new Date().toISOString(), by: actor?.fullName || actor?.email || null });
+    await pool.query(
+        "INSERT INTO app_settings (name, value) VALUES ('pricing_updated', ?) ON DUPLICATE KEY UPDATE value = VALUES(value)",
+        [meta]
+    );
+    applyPricing(pricing);
+}
+
+/** Înapoi la tarifele implicite din cod. */
+export async function resetPricing(actor) {
+    await savePricing(JSON.parse(JSON.stringify(DEFAULTS)), actor);
+}
+
+export async function pricingUpdatedInfo() {
+    try {
+        const { pool } = await import('./db.js');
+        const [[row]] = await pool.query("SELECT value FROM app_settings WHERE name = 'pricing_updated'");
+        return row?.value ? JSON.parse(row.value) : null;
+    } catch {
+        return null;
+    }
 }

@@ -2,6 +2,7 @@
 // Servește API-ul (/api/...) și site-ul React compilat (frontend-client/dist)
 // de pe același domeniu, deci nu e nevoie de CORS și cookie-urile de sesiune sunt sigure.
 
+import { loadPricing } from './src/pricing.js';
 import { applePayAssociation, ensureWalletDomain } from './src/wallets.js';
 import path from 'node:path';
 import fs from 'node:fs';
@@ -219,6 +220,7 @@ if (!configOk) {
 } else try {
     await migrate();
     console.log('[reloq] Baza de date este pregătită.');
+    await loadPricing();
     ensureWalletDomain(); // în fundal: nu întârzie pornirea
 } catch (err) {
     console.error('[reloq] Nu mă pot conecta la baza de date. Verifică DB_HOST / DB_USER / DB_PASSWORD / DB_NAME.');

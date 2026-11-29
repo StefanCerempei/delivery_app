@@ -148,7 +148,7 @@ CREATE TABLE IF NOT EXISTS driver_login_tokens (
 -- Setări ale aplicației, modificabile din dispecerat (ex. trimiterea automată a cererilor de plată pentru manoperă).
 CREATE TABLE IF NOT EXISTS app_settings (
     name        VARCHAR(64)  NOT NULL,
-    value       VARCHAR(255) NOT NULL,
+    value       TEXT NOT NULL,
     updated_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
