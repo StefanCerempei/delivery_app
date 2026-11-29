@@ -203,11 +203,11 @@ const CustomerProfile = ({ id, onBack, onOpenOrder, onNewOrder, onSaved }) => {
 };
 
 /** Lista clienților (căutare, filtru pe etichete) → fișa clientului. */
-const AdminCustomers = ({ search = '', onOpenOrder, onNewOrder }) => {
+const AdminCustomers = ({ search = '', onOpenOrder, onNewOrder, initialOpenId = null }) => {
     const [list, setList] = useState(null);
     const [tags, setTags] = useState([]);
     const [tag, setTag] = useState('');
-    const [openId, setOpenId] = useState(null);
+    const [openId, setOpenId] = useState(initialOpenId);
     const [error, setError] = useState('');
     const [reload, setReload] = useState(0);
 

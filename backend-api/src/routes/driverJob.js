@@ -171,6 +171,20 @@ router.post('/job/:token/:action', jobLimiter, async (req, res) => {
  *   curl -s "https://app.reloqmove.com/api/cron/driver-reminders?key=CRON_SECRET"
  * Trimite fiecărui șofer joburile lui de mâine; rulat de mai multe ori nu trimite dubluri.
  */
+/**
+ * Cron Job (hPanel), de ex. la fiecare oră:
+ *   curl -s "https://app.reloqmove.com/api/cron/abandoned-bookings?key=CRON_SECRET"
+ * Trimite emailul de recuperare pentru rezervările neterminate (2–48 h), dacă e pornit din dispecerat.
+ */
+router.all('/cron/abandoned-bookings', async (req, res) => {
+    const key = String(req.query.key || req.get('x-cron-key') || '');
+    const secret = config.cronSecret || '';
+    const ok = secret.length >= 16 && key.length === secret.length && crypto.timingSafeEqual(Buffer.from(key), Buffer.from(secret));
+    if (!ok) return res.status(403).json({ error: 'Forbidden.' });
+    const { sendDueRecoveries } = await import('../leads.js');
+    res.json(await sendDueRecoveries());
+});
+
 router.all('/cron/driver-reminders', async (req, res) => {
     const key = String(req.query.key || req.get('x-cron-key') || '');
     const secret = config.cronSecret || '';

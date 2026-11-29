@@ -16,6 +16,7 @@ import { listDiscounts } from '../discounts.js';
 import { logChanges, orderHistory } from '../audit.js';
 import { signaturesFor, signatureImage } from '../signatures.js';
 import { refundsFor, refundable, createRefund } from '../refunds.js';
+import { listLeads, recoverySettings, saveRecoverySettings, sendRecovery } from '../leads.js';
 import { receiptData, buildReceiptPdf, sendFinalReceipts } from '../receipts.js';
 import { getTrip, priceFor, priceLines, currentPricing, validatePricing, savePricing, resetPricing, pricingUpdatedInfo } from '../pricing.js';
 import { scheduleLabel } from './orders.js';
@@ -1048,6 +1049,33 @@ router.patch('/crm/customers/:id', async (req, res) => {
     if (!r.affectedRows) return res.status(404).json({ error: 'Customer not found.' });
     const [[u]] = await pool.query('SELECT crm_notes, crm_tags FROM users WHERE id = ?', [req.params.id]);
     res.json({ notes: u.crm_notes || '', tags: tagsOf(u.crm_tags) });
+});
+
+/* ================= Rezervări neterminate (Leads) ================= */
+router.get('/leads', async (req, res) => {
+    res.json({ leads: await listLeads({ includeDismissed: req.query.all === '1' }), settings: await recoverySettings() });
+});
+
+router.post('/leads/:code/recovery', async (req, res) => {
+    const r = await sendRecovery(req.params.code, { force: req.body?.force === true });
+    if (r.error) return res.status(r.status).json({ error: r.error });
+    res.json({ leads: await listLeads() });
+});
+
+router.post('/leads/:code/dismiss', async (req, res) => {
+    const undo = req.body?.undo === true;
+    await pool.query(`UPDATE orders SET lead_dismissed_at = ${undo ? 'NULL' : 'UTC_TIMESTAMP()'} WHERE code = ?`, [req.params.code]);
+    res.json({ leads: await listLeads() });
+});
+
+/** Setările emailului de recuperare (automat da/nu, codul de discount inclus) — doar proprietarul. */
+router.patch('/leads/settings', requireOwner, async (req, res) => {
+    const code = req.body?.discountCode;
+    if (code) {
+        const [[d]] = await pool.query('SELECT code FROM discount_codes WHERE code = ? AND active = 1', [String(code).trim().toUpperCase()]);
+        if (!d) return res.status(400).json({ error: 'That discount code doesn’t exist or is turned off. Create it on the Discounts page first.' });
+    }
+    res.json({ settings: await saveRecoverySettings({ auto: req.body?.auto, discountCode: code }) });
 });
 
 /* ================= Echipa dispeceratului ================= */

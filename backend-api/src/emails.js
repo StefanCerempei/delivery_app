@@ -555,3 +555,29 @@ export function notifyCompanyReceipt(order, pdf, to, total) {
         attachments: [{ filename: `RELOQ-receipt-${order.id}.pdf`, content: pdf, contentType: 'application/pdf' }]
     });
 }
+
+/** Rezervare neterminată: invitația de a reveni (o singură dată), opțional cu un cod de discount. */
+export function notifyBookingRecovery(order, discount) {
+    if (!order.customer?.email) return Promise.resolve(false);
+    const firstName = order.customer.fullName?.split(' ')[0] || 'there';
+    const rows = [
+        ['Move', `${order.pickup?.address} → ${order.dropoff?.address}`],
+        ['Vehicle', `${order.vehicle?.name}${order.vehicle?.crewLabel ? ` (${order.vehicle.crewLabel})` : ''}`],
+        ['Price you saw', money2(order.totalAmount)]
+    ];
+    const offer = discount
+        ? `<p style="margin:16px 0 0;padding:12px 14px;border-radius:10px;background:#FFF4F3;color:${BRAND.navy};font-size:14px">Use code <strong style="letter-spacing:1px">${esc(discount.code)}</strong> at checkout for <strong>${discount.percent}% off</strong> your booking.</p>`
+        : '';
+    return sendMailInBackground({
+        to: order.customer.email,
+        subject: discount ? `Your move is one step away — ${discount.percent}% off inside` : 'Your RELOQ move is one step away',
+        html: layout({
+            preheader: 'Finish your booking in a minute — your details are saved.',
+            title: 'Still planning your move?',
+            intro: `Hi ${esc(firstName)}, you were almost booked with RELOQ. Your details are saved — pick an arrival window and finish your booking in about a minute.`,
+            body: `${detailsTable(rows)}${offer}${button(link('/') || 'https://app.reloqmove.com/', 'Finish my booking')}
+<p style="margin:16px 0 0;font-size:13px;line-height:1.55;color:${BRAND.gray}">Questions or a special item? Reply to this email or call ${BRAND.phone} — we're happy to help.</p>`
+        }),
+        text: `You were almost booked with RELOQ. Finish your booking: ${link('/') || 'https://app.reloqmove.com/'}${discount ? `\nUse code ${discount.code} for ${discount.percent}% off.` : ''}\nQuestions: ${BRAND.phone}`
+    });
+}

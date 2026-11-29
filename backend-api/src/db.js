@@ -92,6 +92,9 @@ export async function migrate() {
     await addColumnIfMissing('orders', 'payment_link_expires_at', 'DATETIME NULL AFTER payment_link_url');
     // Chitanța finală (client) + PDF-ul oficial (firmă) trimise o singură dată
     await addColumnIfMissing('orders', 'receipt_sent_at', 'DATETIME NULL AFTER payment_link_expires_at');
+    // Rezervări neterminate: emailul de recuperare trimis / lead închis de dispecer
+    await addColumnIfMissing('orders', 'recovery_sent_at', 'DATETIME NULL AFTER receipt_sent_at');
+    await addColumnIfMissing('orders', 'lead_dismissed_at', 'DATETIME NULL AFTER recovery_sent_at');
     // Tarifele editabile (JSON) nu încap în 255 de caractere
     const [[vcol]] = await pool.query(
         "SELECT DATA_TYPE AS t FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'app_settings' AND COLUMN_NAME = 'value'"

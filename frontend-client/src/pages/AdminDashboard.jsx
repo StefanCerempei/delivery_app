@@ -10,6 +10,7 @@ import AdminDiscounts from './AdminDiscounts';
 import AdminPricing from './AdminPricing';
 import AdminTeam from './AdminTeam';
 import AdminCustomers from './AdminCustomers';
+import AdminLeads from './AdminLeads';
 import AdminOrderCreate from './AdminOrderCreate';
 import InstallApp from '../components/InstallApp';
 import { useAuth, initials } from '../context/AuthContext';
@@ -46,6 +47,7 @@ const AdminDashboard = () => {
     const [refreshKey, setRefreshKey] = useState(0);
     const [view, setView] = useState('overview'); // overview | orders | drivers | customers
     const [newOrderCustomer, setNewOrderCustomer] = useState(null); // comandă nouă din fișa clientului
+    const [openCustomerId, setOpenCustomerId] = useState(null); // fișa deschisă din Leads
     const [statusFilter, setStatusFilter] = useState('all');
     const [search, setSearch] = useState('');
     // Meniul pe tot ecranul (telefon): se deschide cu butonul hamburger, se închide cu X
@@ -89,6 +91,7 @@ const AdminDashboard = () => {
 
     const selectView = (id) => {
         if (id !== 'new_order') setNewOrderCustomer(null);
+        setOpenCustomerId(null);
         setView(id);
         setMenuOpen(false);
         window.scrollTo(0, 0);
@@ -172,6 +175,7 @@ const AdminDashboard = () => {
         { id: 'pricing', label: 'Pricing', icon: '¤', owner: true },
         { id: 'discounts', label: 'Discounts', icon: '%', owner: true },
         { id: 'customers', label: 'Customers', icon: '◎' },
+        { id: 'leads', label: 'Leads', icon: '↺' },
         { id: 'team', label: 'Team', icon: '☺', owner: true }
     ].filter((n) => isOwner || !n.owner);
 
@@ -355,9 +359,22 @@ const AdminDashboard = () => {
                         <AdminDrivers drivers={drivers} setDrivers={setDrivers} loading={loading} search={search} onError={setError} />
                     )}
 
+                    {/* ---------- LEADS ---------- */}
+                    {view === 'leads' && (
+                        <AdminLeads
+                            isOwner={isOwner}
+                            onOpenCustomer={(cid) => {
+                                selectView('customers');
+                                setOpenCustomerId(cid);
+                            }}
+                        />
+                    )}
+
                     {/* ---------- CUSTOMERS ---------- */}
                     {view === 'customers' && (
                         <AdminCustomers
+                            key={openCustomerId || 'list'}
+                            initialOpenId={openCustomerId}
                             search={search}
                             onOpenOrder={openOrder}
                             onNewOrder={(c) => {
