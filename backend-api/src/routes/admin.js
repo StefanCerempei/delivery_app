@@ -1167,6 +1167,9 @@ router.patch('/leads/settings', requireOwner, async (req, res) => {
 // developer = acces complet, ca owner (pentru cine întreține aplicația)
 const STAFF_ROLES = ['owner', 'developer', 'dispatcher'];
 const FULL_ROLES = ['owner', 'developer'];
+// Conturile Owner sunt protejate: doar un Owner le poate schimba numele, rolul sau parola,
+// și doar un Owner poate da rolul Owner cuiva.
+const OWNER_PROTECTED = 'Only an owner can change an owner’s account.';
 const teamRow = (r) => ({
     id: r.id,
     fullName: r.full_name,
@@ -1194,13 +1197,16 @@ router.post('/team', requireOwner, async (req, res) => {
     const email = String(req.body?.email || '').trim().toLowerCase();
     const password = String(req.body?.password || '');
     const staffRole = STAFF_ROLES.includes(req.body?.staffRole) ? req.body.staffRole : 'dispatcher';
+    const isOwner = req.user.staffRole === 'owner';
+    if (staffRole === 'owner' && !isOwner) return res.status(403).json({ error: 'Only an owner can add another owner.' });
     if (fullName.length < 2) return res.status(400).json({ error: 'Enter the full name.' });
     if (!/^\S+@\S+\.\S+$/.test(email)) return res.status(400).json({ error: 'Enter a valid email.' });
     if (password.length < 10) return res.status(400).json({ error: 'The password must be at least 10 characters.' });
-    const [[existing]] = await pool.query('SELECT id, role FROM users WHERE email = ?', [email]);
+    const [[existing]] = await pool.query('SELECT id, role, staff_role FROM users WHERE email = ?', [email]);
     if (existing && existing.role !== 'admin') {
         return res.status(409).json({ error: 'This email already belongs to a customer account. Use another email for dispatch.' });
     }
+    if (existing && (existing.staff_role || 'owner') === 'owner' && !isOwner) return res.status(403).json({ error: OWNER_PROTECTED });
     const hash = await bcrypt.hash(password, 12);
     if (existing) {
         await pool.query("UPDATE users SET full_name = ?, password_hash = ?, staff_role = ?, session_version = session_version + 1 WHERE id = ?", [
@@ -1221,6 +1227,9 @@ router.patch('/team/:id', requireOwner, async (req, res) => {
     const [[row]] = await pool.query("SELECT id, staff_role FROM users WHERE id = ? AND role = 'admin'", [id]);
     if (!row) return res.status(404).json({ error: 'Team member not found.' });
     const { staffRole, password, fullName } = req.body || {};
+    const isOwner = req.user.staffRole === 'owner';
+    if ((row.staff_role || 'owner') === 'owner' && !isOwner) return res.status(403).json({ error: OWNER_PROTECTED });
+    if (staffRole === 'owner' && !isOwner) return res.status(403).json({ error: 'Only an owner can give the owner role.' });
     if (fullName !== undefined) {
         const name = String(fullName).trim().replace(/\s+/g, ' ');
         if (name.length < 2 || name.length > 120) return res.status(400).json({ error: 'Enter the full name.' });
