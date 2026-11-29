@@ -129,21 +129,21 @@ const AdminPricing = () => {
                                 const booking = EX.driveMins * n(v.reservationPerMin) + n(form.serviceFee) + EX.miles * n(v.perMile);
                                 return (
                                     <tr key={id}>
-                                        <td>
+                                        <td className="pricing-vehicle">
                                             <strong>{v.name}</strong>
                                             <small className="record-line-detail">{v.crewLabel}</small>
                                         </td>
-                                        <td>
+                                        <td data-label="Reservation / driving min">
                                             <Money name={`${id}-res`} value={v.reservationPerMin} onChange={(x) => setVehicle(id, 'reservationPerMin', x)} />
                                         </td>
-                                        <td>
+                                        <td data-label="Transportation / mile">
                                             <Money name={`${id}-mile`} value={v.perMile} onChange={(x) => setVehicle(id, 'perMile', x)} />
                                         </td>
-                                        <td>
+                                        <td data-label="Labor / min">
                                             <Money name={`${id}-labor`} value={v.laborPerMin} onChange={(x) => setVehicle(id, 'laborPerMin', x)} />
                                         </td>
-                                        <td className="pricing-example">{usd(booking)}</td>
-                                        <td className="pricing-example">{usd(EX.laborMins * n(v.laborPerMin))}</td>
+                                        <td className="pricing-example" data-label="Example booking*">{usd(booking)}</td>
+                                        <td className="pricing-example" data-label="Example labor*">{usd(EX.laborMins * n(v.laborPerMin))}</td>
                                     </tr>
                                 );
                             })}
