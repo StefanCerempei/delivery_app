@@ -184,3 +184,6 @@
 .labor-pay-options .job-btn { width: 100%; }
 .driver-card-pay { display: flex; flex-direction: column; gap: 12px; width: 100%; margin-top: 6px; text-align: left; }
 .driver-card-pay .job-btn { width: 100%; }
+
+.labor-pay-options .job-btn { flex-direction: column; gap: 2px; }
+.pay-opt-sub { display: block; font-size: 12px; font-weight: 500; opacity: 0.75; }

@@ -43,9 +43,11 @@ export async function createPaymentLink(orderId, { base } = {}) {
                     }
                 }
             ],
-            ...(row.stripe_customer_id ? { customer: row.stripe_customer_id } : { customer_email: row.email }),
+            ...(row.stripe_customer_id ? { customer: row.stripe_customer_id } : { customer_email: row.email, customer_creation: 'always' }),
             payment_method_types: ['card'],
             payment_intent_data: {
+                // cardul rămâne salvat pentru manopera de după job (Credit Card on File)
+                setup_future_usage: 'off_session',
                 description: name,
                 metadata: { order_code: row.code, order_id: row.id, user_id: String(row.user_id), source: 'payment_link' }
             },

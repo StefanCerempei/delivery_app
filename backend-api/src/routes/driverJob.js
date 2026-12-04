@@ -10,7 +10,7 @@ import { notifyStatusChange } from '../emails.js';
 import { waitForMail } from '../mailer.js';
 import { sendDriverReminders } from '../jobs.js';
 import { sendPhoto } from '../photos.js';
-import { onJobCompleted, markLaborCash, UNPAID_LABOR, requestLaborPayment, prepareLaborForCard, laborPaymentIntent, syncLaborPayment } from '../labor.js';
+import { onJobCompleted, markLaborCash, UNPAID_LABOR, requestLaborPayment, prepareLaborForCard, laborPaymentIntent, syncLaborPayment, chargeCardOnFile } from '../labor.js';
 import { stripe } from '../stripe.js';
 import { parseSignature, saveSignature, signaturesFor } from '../signatures.js';
 import { TERMS_VERSION } from './orders.js';
@@ -54,7 +54,8 @@ const toJobDto = (o) => ({
     laborRate: o.price?.labor?.label || null,
     timeline: o.timeline,
     laborActual: o.laborActual,
-    laborBilling: { status: o.laborBilling?.status || 'none', amount: o.laborBilling?.amount ?? null },
+    laborBilling: { status: o.laborBilling?.status || 'none', amount: o.laborBilling?.amount ?? null, method: o.laborBilling?.method || null },
+    cardOnFile: o.cardOnFile || null,
     directionsUrl: directions(o),
     photoIds: o.photoIds || [],
     signatures: o.signatures || { start: null, end: null }
@@ -109,7 +110,7 @@ router.post('/job/:token/cash', jobLimiter, async (req, res) => {
     if (job.status !== 'completed' || !UNPAID_LABOR.includes(job.laborBilling.status)) {
         return res.status(409).json({ error: 'There is no unpaid labor on this job.' });
     }
-    const result = await markLaborCash(job.id);
+    const result = await markLaborCash(job.id, req.body?.method === 'check' ? 'check' : 'cash');
     if (result.error) return res.status(result.status).json({ error: result.error });
     res.json({ job: toJobDto(await loadJob(req.params.token)) });
 });
@@ -137,6 +138,15 @@ router.post('/job/:token/labor/link', jobLimiter, async (req, res) => {
     const job = await unpaidLaborJob(req, res);
     if (!job) return;
     const result = await requestLaborPayment(job.id);
+    if (result.error) return res.status(result.status).json({ error: result.error });
+    res.json({ job: toJobDto(await loadJob(req.params.token)) });
+});
+
+/** „Credit Card on File”: încasează manopera de pe cardul folosit la rezervare. */
+router.post('/job/:token/labor/card-on-file', jobLimiter, async (req, res) => {
+    const job = await unpaidLaborJob(req, res);
+    if (!job) return;
+    const result = await chargeCardOnFile(job.id);
     if (result.error) return res.status(result.status).json({ error: result.error });
     res.json({ job: toJobDto(await loadJob(req.params.token)) });
 });

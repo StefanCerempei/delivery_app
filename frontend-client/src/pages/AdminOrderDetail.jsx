@@ -409,7 +409,7 @@ const LaborBilling = ({ order, onUpdated }) => {
                 <strong>{b.amount != null && b.status !== 'waived' ? formatMoney(b.amount) : '—'}</strong>
             </div>
             <p className={`labor-state ${b.status}`}>
-                {LABOR_STATUS[b.status] || b.status}
+                {b.status === 'paid_cash' && b.method === 'check' ? 'Paid by check' : LABOR_STATUS[b.status] || b.status}
                 {b.paidAt ? ` · ${fmtWhen(b.paidAt)}` : b.requestedAt && b.status === 'requested' ? ` · sent ${fmtWhen(b.requestedAt)}` : ''}
             </p>
 

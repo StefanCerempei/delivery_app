@@ -164,6 +164,8 @@ export function toOrderDto(row, { includeCustomer = false, includeDriver = false
             : null,
         currency: row.currency,
         cardLast4: row.card_last4 || null,
+        // cardul de la rezervare, salvat pentru manoperă („Credit Card on File”)
+        cardOnFile: row.card_on_file_pm ? { brand: row.card_brand || 'card', last4: row.card_last4 || null } : null,
         // Plătit online (transportul). Comenzile plătite înainte de coloana paid_at au status 'paid'.
         paidOnline: Boolean(row.paid_at) || row.status === 'paid',
         paymentMethod: row.payment_method || (row.card_last4 ? 'stripe' : null),

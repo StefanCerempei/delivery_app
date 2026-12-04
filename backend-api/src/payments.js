@@ -59,7 +59,17 @@ export async function syncOrderPayment(paymentIntentId) {
     const paid = intent.status === 'succeeded' && intent.amount_received === row.total_cents;
 
     if (paid) {
-        const last4 = intent.latest_charge?.payment_method_details?.card?.last4 || null;
+        const card = intent.latest_charge?.payment_method_details?.card;
+        const last4 = card?.last4 || null;
+        const saved = intent.customer && intent.payment_method && (intent.setup_future_usage === 'off_session' || intent.payment_method_options?.card?.setup_future_usage === 'off_session');
+        if (saved && card) {
+            await pool.query('UPDATE orders SET card_on_file_pm = ?, card_on_file_customer = ?, card_brand = ? WHERE id = ?', [
+                typeof intent.payment_method === 'string' ? intent.payment_method : intent.payment_method.id,
+                typeof intent.customer === 'string' ? intent.customer : intent.customer.id,
+                card.wallet?.type ? `${card.brand} (${card.wallet.type.replace('_', ' ')})` : card.brand || null,
+                row.id
+            ]);
+        }
         const { order, justPaid } = await markOrderPaid(row.id, { method: 'stripe', last4 });
         return { order, paymentStatus: intent.status, justPaid };
     }

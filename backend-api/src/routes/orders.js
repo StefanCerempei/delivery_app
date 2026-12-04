@@ -22,7 +22,7 @@ import { checkDiscount, discountCents } from '../discounts.js';
 import { completeCheckout } from '../paymentLinks.js';
 
 // Versiunea termenilor acceptați la rezervare; schimb-o când se modifică Terms of Service.
-export const TERMS_VERSION = '2026-11';
+export const TERMS_VERSION = '2026-12';
 
 /** Ambele adrese în zona deservită (Massachusetts, de la Worcester spre est)? Altfel răspunde 422. */
 export function outsideArea(data, res) {
@@ -231,6 +231,8 @@ router.post('/orders', requireVerifiedEmail, createLimiter, async (req, res) => 
             amount: totalCents,
             currency: config.currency,
             receipt_email: req.user.email,
+            // Cardul (și Apple Pay / Google Pay) rămâne salvat pentru manopera de după job — clientul acceptă asta la termeni
+            ...(customer ? { payment_method_options: { card: { setup_future_usage: 'off_session' } } } : {}),
             description: `RELOQ ${VEHICLES[data.vehicle].name} — ${code}`,
             metadata: { order_code: code, order_id: id, user_id: String(req.user.id), ...meta }
         }, `order-${id}`);

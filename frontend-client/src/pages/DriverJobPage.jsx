@@ -38,8 +38,8 @@ const clock = (secs) => {
 
 const LABOR_TEXT = {
     pending_review: 'How does the customer want to pay?',
-    requested: 'Payment link sent to the customer (email + their RELOQ account). They can still pay here by card or in cash.',
-    paid: '✓ Customer paid online.',
+    requested: 'How does the customer want to pay? (A payment link was also sent to the customer.)',
+    paid: '✓ Paid by card.',
     paid_cash: '✓ Marked as paid in cash.',
     waived: 'No labor charge for this job.'
 };
@@ -48,11 +48,13 @@ const CONFIRM = {
     on_my_way: 'Leaving for the pickup now?',
     arrived: 'Arrived at the pickup? The labor timer starts now.',
     completed: 'Job finished? The labor timer stops and can’t be restarted.',
-    cash: 'Customer paid the labor in cash?',
     link: 'Send the payment link to the customer’s email and RELOQ account?'
 };
 
 const SIGN_KIND = { arrived: 'start', completed: 'end' };
+
+const cardLabel = (c) => (c ? `${(c.brand || 'card').replace(/^\w/, (x) => x.toUpperCase())}${c.last4 ? ` •••• ${c.last4}` : ''}` : '');
+const money = (n) => (n != null ? `$${Number(n).toFixed(2)}` : 'the labor');
 
 /**
  * Ecranul pentru client, pe telefonul șoferului: semnătura la începutul jobului (cu acceptarea termenilor)
@@ -211,7 +213,12 @@ const DriverJobPage = () => {
         setBusy(true);
         setError('');
         try {
-            const { job } = action === 'link' ? await api.jobLaborLink(token) : await api.jobAction(token, action, body);
+            const { job } =
+                action === 'link'
+                    ? await api.jobLaborLink(token)
+                    : action === 'card_on_file'
+                      ? await api.jobLaborCardOnFile(token)
+                      : await api.jobAction(token, action, body);
             setJob(job);
             setNow(Date.now());
             setConfirming(null);
@@ -278,6 +285,35 @@ const DriverJobPage = () => {
                         setError('');
                     }}
                 />
+            ) : confirming === 'cash' ? (
+                <div className="job-card job-action">
+                    <p className="job-confirm-q">How did the customer pay {money(job.laborBilling?.amount)}?</p>
+                    <div className="job-action-row">
+                        <button className="job-btn primary" disabled={busy} onClick={() => act('cash', { method: 'cash' })}>
+                            💵 Cash
+                        </button>
+                        <button className="job-btn primary" disabled={busy} onClick={() => act('cash', { method: 'check' })}>
+                            🧾 Check
+                        </button>
+                    </div>
+                    <button className="job-btn" disabled={busy} onClick={() => setConfirming(null)}>
+                        Back
+                    </button>
+                </div>
+            ) : confirming === 'card_on_file' ? (
+                <div className="job-card job-action">
+                    <p className="job-confirm-q">
+                        Charge {money(job.laborBilling?.amount)} to the card on file ({cardLabel(job.cardOnFile)})?
+                    </p>
+                    <div className="job-action-row">
+                        <button className="job-btn primary" disabled={busy} onClick={() => act('card_on_file')}>
+                            {busy ? 'Charging…' : 'Yes, charge'}
+                        </button>
+                        <button className="job-btn" disabled={busy} onClick={() => setConfirming(null)}>
+                            Back
+                        </button>
+                    </div>
+                </div>
             ) : confirming ? (
                 <div className="job-card job-action">
                     <p className="job-confirm-q">{CONFIRM[confirming]}</p>
@@ -337,7 +373,11 @@ const DriverJobPage = () => {
                             <span className="job-label">Labor</span>
                             <span className="timer-clock done">{job.laborActual ? `${job.laborActual.minutes} min` : clock(secs)}</span>
                             {job.laborActual && <strong className="labor-amount">${job.laborActual.amount.toFixed(2)} labor</strong>}
-                            {LABOR_TEXT[billing.status] && <p className="labor-status">{LABOR_TEXT[billing.status]}</p>}
+                            {LABOR_TEXT[billing.status] && (
+                                <p className="labor-status">
+                                    {billing.status === 'paid_cash' && billing.method === 'check' ? '✓ Marked as paid by check.' : LABOR_TEXT[billing.status]}
+                                </p>
+                            )}
                             {['pending_review', 'requested'].includes(billing.status) &&
                                 (cardPay ? (
                                     <DriverCardPayment
@@ -351,14 +391,15 @@ const DriverJobPage = () => {
                                     />
                                 ) : (
                                     <div className="labor-pay-options">
-                                        <button className="job-btn primary" disabled={busy} onClick={() => setCardPay(true)}>
-                                            💳 Customer pays by card now
-                                        </button>
-                                        <button className="job-btn" disabled={busy} onClick={() => ask('link')}>
-                                            ✉️ {billing.status === 'requested' ? 'Resend payment link' : 'Send payment link to the customer'}
-                                        </button>
                                         <button className="job-btn" disabled={busy} onClick={() => ask('cash')}>
-                                            💵 Customer paid in cash
+                                            💵 Cash or Check Payment
+                                        </button>
+                                        <button className="job-btn" disabled={busy || !job.cardOnFile} onClick={() => ask('card_on_file')}>
+                                            💳 Credit Card on File
+                                            <small className="pay-opt-sub">{job.cardOnFile ? cardLabel(job.cardOnFile) : 'No card saved for this booking'}</small>
+                                        </button>
+                                        <button className="job-btn" disabled={busy} onClick={() => setCardPay(true)}>
+                                            ➕ New Credit Card
                                         </button>
                                     </div>
                                 ))}

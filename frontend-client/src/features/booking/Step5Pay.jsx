@@ -482,7 +482,8 @@ const Step5Pay = () => {
                                     . I understand that my labor charge is calculated after the service is completed, based on the actual time
                                     from crew arrival at pickup until the job is completed at destination. Time is billed in 5-minute increments.
                                     Waiting time and access delays during this period are included; crew breaks are not billed. My final labor charge may be lower or higher
-                                    depending on the actual time required.
+                                    depending on the actual time required. I authorize RELOQ to save the card I pay with today and, if I choose, to
+                                    charge it for the final labor amount after the job.
                                 </span>
                             </label>
                         )}

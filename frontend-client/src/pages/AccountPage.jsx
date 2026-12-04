@@ -142,7 +142,7 @@ const LaborLine = ({ order }) => {
     return (
         <p className={`order-labor-line ${b.status}`}>
             Labor{order.laborActual ? ` · ${order.laborActual.minutes} min` : ''}
-            {b.status !== 'waived' && b.amount != null ? ` · ${formatMoney(b.amount)}` : ''} — {LABOR_STATE[b.status] || b.status}
+            {b.status !== 'waived' && b.amount != null ? ` · ${formatMoney(b.amount)}` : ''} — {b.status === 'paid_cash' && b.method === 'check' ? 'paid by check' : LABOR_STATE[b.status] || b.status}
         </p>
     );
 };

@@ -94,8 +94,54 @@ export async function prepareLaborForCard(code) {
     return { row: await loadRow(code) };
 }
 
+/**
+ * „Credit Card on File”: manopera se încasează de pe cardul cu care clientul a plătit rezervarea
+ * (salvat la Stripe cu acordul lui). Dacă banca refuză sau cere confirmare, clientul plătește cu alt card.
+ */
+export async function chargeCardOnFile(code) {
+    if (!stripe) return { error: 'Card payments are not enabled.', status: 400 };
+    const prepared = await prepareLaborForCard(code);
+    if (prepared.error) return prepared;
+    const row = prepared.row;
+    if (!row.card_on_file_pm || !row.card_on_file_customer) {
+        return { error: 'There is no card on file for this booking. Use a new card or cash.', status: 409 };
+    }
+    // o eventuală plată începută din link se anulează, ca să nu se poată plăti de două ori
+    if (row.labor_payment_intent_id) {
+        const existing = await stripe.paymentIntents.retrieve(row.labor_payment_intent_id).catch(() => null);
+        if (existing?.status === 'succeeded') return syncLaborPayment(existing.id);
+        await cancelLaborIntent(row);
+    }
+    let intent;
+    try {
+        intent = await stripe.paymentIntents.create(
+            {
+                amount: row.labor_cents,
+                currency: config.currency,
+                customer: row.card_on_file_customer,
+                payment_method: row.card_on_file_pm,
+                payment_method_types: ['card'],
+                off_session: true,
+                confirm: true,
+                receipt_email: row.customer_email || undefined,
+                description: `RELOQ labor — ${row.code}`,
+                metadata: { kind: 'labor', order_code: row.code, order_id: row.id, source: 'card_on_file' }
+            },
+            { idempotencyKey: `labor-cof-${row.id}-${row.labor_cents}-${new Date(row.labor_requested_at || 0).getTime()}` }
+        );
+    } catch (err) {
+        const why = err.code === 'authentication_required' ? 'the bank asks the customer to confirm this payment' : err.message || 'the card was declined';
+        return { error: `The card on file could not be charged (${why}). Use a new card or cash.`, status: 402 };
+    }
+    await pool.query('UPDATE orders SET labor_payment_intent_id = ? WHERE id = ?', [intent.id, row.id]);
+    const result = await syncLaborPayment(intent.id);
+    if (!result.paid) return { error: 'The card on file payment did not go through. Use a new card or cash.', status: 402 };
+    return result;
+}
+
 /** Plătit cash (șofer sau dispecer). */
-export async function markLaborCash(code) {
+export async function markLaborCash(code, method = 'cash') {
+    method = method === 'check' ? 'check' : 'cash';
     const row = await loadRow(code);
     if (!row) return { error: 'Order not found.', status: 404 };
     if (!['none', ...UNPAID_LABOR].includes(row.labor_status) || row.status !== 'completed') {
@@ -103,8 +149,8 @@ export async function markLaborCash(code) {
     }
     await cancelLaborIntent(row);
     await pool.query(
-        "UPDATE orders SET labor_status = 'paid_cash', labor_cents = COALESCE(?, labor_cents), labor_paid_at = UTC_TIMESTAMP(), labor_payment_method = 'cash' WHERE id = ?",
-        [laborCents(row), row.id]
+        "UPDATE orders SET labor_status = 'paid_cash', labor_cents = COALESCE(?, labor_cents), labor_paid_at = UTC_TIMESTAMP(), labor_payment_method = ? WHERE id = ?",
+        [laborCents(row), method, row.id]
     );
     await sendFinalReceipts(code);
     return { order: dto(await loadRow(code)) };

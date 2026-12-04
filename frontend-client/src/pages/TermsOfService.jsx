@@ -98,6 +98,12 @@ const TermsOfService = () => (
                     due when the job is completed. Prices are shown in US dollars and include applicable taxes unless
                     stated otherwise.
                 </li>
+                <li>
+                    Labor is billed after the job for the actual time worked. You can pay it in cash or by check, with a new
+                    card, or with the card you used at booking: by booking online you authorize RELOQ to save that card
+                    securely with Stripe and to charge it for the final labor amount if you choose this option at the end of
+                    the job. RELOQ never sees or stores your full card number.
+                </li>
                 <li>Tips for the crew are optional.</li>
             </ul>
         </section>

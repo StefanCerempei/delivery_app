@@ -176,7 +176,7 @@ export function buildReceiptPdf(d) {
     row('Billable time', l ? `${l.minutes} min (rounded up to the next 5 minutes)` : null);
     row('Rate', o.price?.labor?.label);
     amount('Labor total', o.laborBilling.status === 'waived' ? '$0.00 (no charge)' : money(d.labor), { bold: true });
-    row('Status', `${LABOR_STATUS[o.laborBilling.status] || o.laborBilling.status}${o.laborBilling.paidAt ? ` · ${fmtDateTime(o.laborBilling.paidAt)}` : ''}`);
+    row('Status', `${o.laborBilling.status === 'paid_cash' && o.laborBilling.method === 'check' ? 'Paid by check' : LABOR_STATUS[o.laborBilling.status] || o.laborBilling.status}${o.laborBilling.paidAt ? ` · ${fmtDateTime(o.laborBilling.paidAt)}` : ''}`);
 
     // Rambursări (dacă există): fiecare cu motivul; totalul devine „net paid”
     const refunded = (d.refunds || []).reduce((n, r) => n + r.amount, 0);

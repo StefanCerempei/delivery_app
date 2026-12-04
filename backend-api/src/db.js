@@ -76,6 +76,10 @@ export async function migrate() {
     await addColumnIfMissing('orders', 'labor_paid_at', 'DATETIME NULL AFTER labor_requested_at');
     await addColumnIfMissing('orders', 'labor_payment_method', 'VARCHAR(20) NULL AFTER labor_paid_at');
     await addColumnIfMissing('orders', 'labor_payment_intent_id', 'VARCHAR(255) NULL AFTER labor_payment_method');
+    // Cardul de la rezervare, salvat la Stripe (cu acordul clientului) pentru plata manoperei după job
+    await addColumnIfMissing('orders', 'card_on_file_pm', 'VARCHAR(255) NULL');
+    await addColumnIfMissing('orders', 'card_on_file_customer', 'VARCHAR(255) NULL');
+    await addColumnIfMissing('orders', 'card_brand', 'VARCHAR(30) NULL');
     // Cod de discount: total_cents e deja redus; discount_cents = cât s-a scăzut
     await addColumnIfMissing('orders', 'discount_code', 'VARCHAR(40) NULL AFTER total_cents');
     await addColumnIfMissing('orders', 'discount_percent', 'TINYINT UNSIGNED NULL AFTER discount_code');

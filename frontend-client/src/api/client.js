@@ -134,6 +134,7 @@ export const api = {
     // Pagina de job a șoferului (fără cont, cu tokenul din link)
     job: (token) => request(`/job/${encodeURIComponent(token)}`),
     jobLaborLink: (token) => request(`/job/${encodeURIComponent(token)}/labor/link`, { method: 'POST' }),
+    jobLaborCardOnFile: (token) => request(`/job/${encodeURIComponent(token)}/labor/card-on-file`, { method: 'POST' }),
     jobLaborCardIntent: (token) => request(`/job/${encodeURIComponent(token)}/labor/card-intent`, { method: 'POST' }),
     jobLaborCardConfirm: (token) => request(`/job/${encodeURIComponent(token)}/labor/card-confirm`, { method: 'POST' }),
     jobAction: (token, action, body) => request(`/job/${encodeURIComponent(token)}/${action}`, { method: 'POST', body: body || {} }),
