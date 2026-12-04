@@ -2,15 +2,25 @@
 import crypto from 'node:crypto';
 import { VEHICLES, priceLines } from './pricing.js';
 
+const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // fără O și I (se confundă cu 0 și 1)
+const CODE_DIGITS = '23456789'; // fără 0 și 1
+
 /**
- * Numărul comenzii: RLQ-#### (4 cifre, ex. RLQ-4821), ușor de citit și de spus la telefon.
+ * Numărul comenzii: RLQ- + 4 caractere, litere și cifre amestecate (ex. RLQ-4K7B),
+ * mereu cu cel puțin o literă și o cifră. Ușor de citit și de spus la telefon.
  * Comenzile sunt vizibile doar clientului lor și dispeceratului, deci codul nu trebuie să fie secret.
- * Dacă cele 4 cifre se aglomerează (multe coduri ocupate), se trece la 5, apoi la 6 cifre.
+ * Dacă se ocupă prea multe coduri de 4, se trece la 5, apoi la 6 caractere.
  */
 export function newOrderCode(attempt = 0) {
-    const digits = attempt < 20 ? 4 : attempt < 35 ? 5 : 6;
-    const min = 10 ** (digits - 1);
-    return `RLQ-${crypto.randomInt(min, min * 10)}`;
+    const len = attempt < 20 ? 4 : attempt < 35 ? 5 : 6;
+    const all = CODE_LETTERS + CODE_DIGITS;
+    const chars = Array.from({ length: len }, () => all[crypto.randomInt(all.length)]);
+    // garantăm amestecul: o poziție cu literă și alta cu cifră
+    const a = crypto.randomInt(len);
+    const b = (a + 1 + crypto.randomInt(len - 1)) % len;
+    chars[a] = CODE_LETTERS[crypto.randomInt(CODE_LETTERS.length)];
+    chars[b] = CODE_DIGITS[crypto.randomInt(CODE_DIGITS.length)];
+    return `RLQ-${chars.join('')}`;
 }
 
 const cents = (v) => Math.round(Number(v)) / 100;
