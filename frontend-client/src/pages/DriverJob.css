@@ -190,3 +190,9 @@
 
 .job-back.locked { color: #fbbf24; font-size: 13px; font-weight: 600; }
 .job-link-btn { background: none; border: none; color: var(--muted, #9aa4b2); text-decoration: underline; font-size: 13px; padding: 6px; cursor: pointer; }
+
+.link-wait { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: rgba(59, 130, 246, 0.12); border: 1px solid rgba(59, 130, 246, 0.4); text-align: left; }
+.link-wait strong { display: block; font-size: 14px; }
+.link-wait small { display: block; margin-top: 2px; font-size: 12px; opacity: 0.8; }
+.link-wait-dot { flex: none; width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; background: #60a5fa; animation: linkPulse 1.2s ease-in-out infinite; }
+@keyframes linkPulse { 50% { opacity: 0.3; } }

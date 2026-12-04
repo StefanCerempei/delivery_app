@@ -54,7 +54,12 @@ const toJobDto = (o) => ({
     laborRate: o.price?.labor?.label || null,
     timeline: o.timeline,
     laborActual: o.laborActual,
-    laborBilling: { status: o.laborBilling?.status || 'none', amount: o.laborBilling?.amount ?? null, method: o.laborBilling?.method || null },
+    laborBilling: {
+        status: o.laborBilling?.status || 'none',
+        amount: o.laborBilling?.amount ?? null,
+        method: o.laborBilling?.method || null,
+        driverChoice: o.laborBilling?.driverChoice || null
+    },
     cardOnFile: o.cardOnFile || null,
     laborChoicePending: Boolean(o.laborChoicePending),
     directionsUrl: directions(o),

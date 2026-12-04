@@ -196,9 +196,9 @@ export function toOrderDto(row, { includeCustomer = false, includeDriver = false
         method: row.labor_payment_method || null,
         driverChoice: row.labor_choice || null
     };
-    // Jobul e terminat, dar șoferul n-a ales încă metoda de plată a manoperei (nu poate ieși din job)
-    dto.laborChoicePending =
-        row.status === 'completed' && ['pending_review', 'requested'].includes(row.labor_status) && row.labor_choice !== 'link';
+    // Jobul e terminat, dar manopera nu e încă plătită: șoferul nu poate ieși din job
+    // (nici după ce a trimis linkul — așteaptă până clientul plătește din cont)
+    dto.laborChoicePending = row.status === 'completed' && ['pending_review', 'requested'].includes(row.labor_status);
 
     // Șoferul alocat și notele interne: doar în dispecerat (și în emailurile trimise de acolo).
     if (includeDriver) {

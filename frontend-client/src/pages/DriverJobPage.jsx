@@ -38,7 +38,7 @@ const clock = (secs) => {
 
 const LABOR_TEXT = {
     pending_review: 'How does the customer want to pay?',
-    requested: 'How does the customer want to pay? (A payment link was also sent to the customer.)',
+    requested: 'How does the customer want to pay?',
     paid: '✓ Paid by card.',
     paid_cash: '✓ Marked as paid in cash.',
     waived: 'No labor charge for this job.'
@@ -48,7 +48,7 @@ const CONFIRM = {
     on_my_way: 'Leaving for the pickup now?',
     arrived: 'Arrived at the pickup? The labor timer starts now.',
     completed: 'Job finished? The labor timer stops and can’t be restarted.',
-    link: 'Send the payment link to the customer’s email and RELOQ account?'
+    link: 'Send the payment link to the customer’s RELOQ account? They pay there and show you when it’s done.'
 };
 
 const SIGN_KIND = { arrived: 'start', completed: 'end' };
@@ -169,6 +169,18 @@ const DriverJobPage = () => {
     const [cardPay, setCardPay] = useState(false); // clientul plătește cu cardul pe telefonul șoferului
     const [leaveWarning, setLeaveWarning] = useState(false);
     const locked = Boolean(job?.laborChoicePending);
+    const waitingForLink = locked && job?.laborBilling?.driverChoice === 'link' && job?.laborBilling?.status === 'requested';
+
+    // Linkul trimis: verificăm la câteva secunde dacă clientul a plătit
+    useEffect(() => {
+        if (!waitingForLink) return undefined;
+        const t = setInterval(() => {
+            api.job(token)
+                .then(({ job: fresh }) => fresh && setJob(fresh))
+                .catch(() => {});
+        }, 5000);
+        return () => clearInterval(t);
+    }, [waitingForLink, token]);
 
     // Jobul terminat, plata manoperei nealeasă: șoferul nu poate pleca din pagină
     useEffect(() => {
@@ -275,7 +287,7 @@ const DriverJobPage = () => {
         <div className="job-page">
             <header className="job-header">
                 {job.laborChoicePending ? (
-                    <span className="job-back locked">🔒 Choose the payment method to finish</span>
+                    <span className="job-back locked">{waitingForLink ? '🔒 Waiting for the labor payment' : '🔒 Choose the payment method to finish'}</span>
                 ) : hasDriverSession ? (
                     <Link to="/driver" className="job-back">
                         ← My jobs
@@ -415,6 +427,18 @@ const DriverJobPage = () => {
                                     />
                                 ) : (
                                     <div className="labor-pay-options">
+                                        {waitingForLink && (
+                                            <div className="link-wait">
+                                                <span className="link-wait-dot" />
+                                                <div>
+                                                    <strong>Payment link sent — waiting for the customer to pay</strong>
+                                                    <small>
+                                                        The customer pays in their RELOQ account (My bookings → Payment due) or from the email. This screen
+                                                        updates by itself when the payment arrives.
+                                                    </small>
+                                                </div>
+                                            </div>
+                                        )}
                                         {leaveWarning && (
                                             <p className="job-error">Choose how the customer paid before leaving this job.</p>
                                         )}
@@ -428,11 +452,9 @@ const DriverJobPage = () => {
                                         <button className="job-btn" disabled={busy} onClick={() => setCardPay(true)}>
                                             ➕ New Credit Card
                                         </button>
-                                        {billing.status === 'pending_review' || job.laborChoicePending ? (
-                                            <button type="button" className="job-link-btn" disabled={busy} onClick={() => ask('link')}>
-                                                Customer can’t pay now — send a payment link
-                                            </button>
-                                        ) : null}
+                                        <button className="job-btn" disabled={busy} onClick={() => ask('link')}>
+                                            📲 {waitingForLink ? 'Resend Payment Link' : 'Send Payment Link to Customer Account'}
+                                        </button>
                                     </div>
                                 ))}
                         </div>
