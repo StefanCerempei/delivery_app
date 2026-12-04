@@ -187,3 +187,6 @@
 
 .labor-pay-options .job-btn { flex-direction: column; gap: 2px; }
 .pay-opt-sub { display: block; font-size: 12px; font-weight: 500; opacity: 0.75; }
+
+.job-back.locked { color: #fbbf24; font-size: 13px; font-weight: 600; }
+.job-link-btn { background: none; border: none; color: var(--muted, #9aa4b2); text-decoration: underline; font-size: 13px; padding: 6px; cursor: pointer; }

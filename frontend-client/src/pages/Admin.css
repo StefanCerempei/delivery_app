@@ -1191,3 +1191,16 @@ a.crm-ghost-btn { display: inline-flex; align-items: center; text-decoration: no
 .team-rename { margin-left: 10px; font-size: 12px; }
 .team-name-edit { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .team-name-edit input { min-width: 180px; flex: 1; }
+
+/* Ce lipsește din formular */
+.missing-box {
+    margin: 4px 0 12px;
+    padding: 10px 14px;
+    border: 1px solid rgba(239, 68, 68, 0.45);
+    border-radius: 10px;
+    background: rgba(239, 68, 68, 0.08);
+    font-size: 13px;
+}
+.missing-box strong { display: block; margin-bottom: 4px; }
+.missing-box ul { margin: 0; padding-left: 18px; }
+.missing-box li { margin: 2px 0; }

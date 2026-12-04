@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useBooking } from '../../context/BookingContext';
 import PhotoUploader from '../../components/PhotoUploader';
 import Button from '../../components/Button';
+import MissingList from '../../components/MissingList';
 import { ALL_ITEMS, BY_ID, itemsToText } from '../../data/itemCatalog';
 import { detectItems } from '../../data/itemDetector';
 
@@ -95,9 +96,10 @@ const Step4Items = () => {
         return next;
     };
 
+    const [tried, setTried] = useState(false);
     const handleContinue = () => {
         const finalItems = withSuggestions();
-        if (finalItems.length === 0) return;
+        if (finalItems.length === 0) return setTried(true);
         updateBookingData({
             items: finalItems,
             itemsNotes: notes.trim(),
@@ -188,8 +190,11 @@ const Step4Items = () => {
 
             <PhotoUploader photos={photos} onChange={setPhotos} />
 
+            {tried && totalCount === 0 && suggestions.length === 0 && (
+                <MissingList items={['At least one item — tap an item above or write it in the notes']} />
+            )}
             <div className="step-footer">
-                <Button onClick={handleContinue} disabled={totalCount === 0 && suggestions.length === 0}>
+                <Button onClick={handleContinue}>
                     {totalCount === 0 && suggestions.length === 0 ? 'Add at least one item' : 'See recommended vehicle →'}
                 </Button>
             </div>

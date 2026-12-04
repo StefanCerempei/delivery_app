@@ -80,6 +80,8 @@ export async function migrate() {
     await addColumnIfMissing('orders', 'card_on_file_pm', 'VARCHAR(255) NULL');
     await addColumnIfMissing('orders', 'card_on_file_customer', 'VARCHAR(255) NULL');
     await addColumnIfMissing('orders', 'card_brand', 'VARCHAR(30) NULL');
+    // Șoferul a ales „clientul plătește mai târziu” (link): poate închide jobul fără plată pe loc
+    await addColumnIfMissing('orders', 'labor_choice', 'VARCHAR(20) NULL');
     // Cod de discount: total_cents e deja redus; discount_cents = cât s-a scăzut
     await addColumnIfMissing('orders', 'discount_code', 'VARCHAR(40) NULL AFTER total_cents');
     await addColumnIfMissing('orders', 'discount_percent', 'TINYINT UNSIGNED NULL AFTER discount_code');

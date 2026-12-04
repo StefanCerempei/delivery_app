@@ -2724,3 +2724,17 @@ html, body { overscroll-behavior-y: none; }
     color: var(--muted);
 }
 .recap-addr-main { display: block; font-size: 15px; font-weight: 700; line-height: 1.35; color: var(--text); overflow-wrap: anywhere; }
+
+/* ===== Ce lipsește (după apăsarea butonului) ===== */
+.missing-list {
+    margin: 0 0 12px;
+    padding: 10px 14px;
+    border: 1px solid rgba(239, 68, 68, 0.5);
+    border-radius: var(--r-md, 12px);
+    background: rgba(239, 68, 68, 0.1);
+    color: var(--text);
+    font-size: 14px;
+}
+.missing-list strong { display: block; margin-bottom: 4px; color: #fca5a5; }
+.missing-list ul { margin: 0; padding-left: 18px; }
+.missing-list li { margin: 2px 0; }

@@ -102,6 +102,23 @@ const AdminOrderCreate = ({ drivers = [], initialCustomer = null, onCreated, onC
         date &&
         items.trim().length >= 2;
 
+    // Ce lipsește încă (afișat lângă buton, ca dispecerul să știe de ce nu poate crea comanda)
+    const missing = [];
+    if (mode === 'existing' && !customer) missing.push('Choose a customer');
+    if (mode === 'new') {
+        if (newCustomer.fullName.trim().length < 2) missing.push('Customer full name');
+        if (!/\S+@\S+\.\S+/.test(newCustomer.email.trim())) missing.push('Customer email');
+    }
+    if (!pickup?.lat) missing.push('Pickup address (pick it from the suggestions)');
+    else if (!pickupDetails?.floor) missing.push('Pickup property / floor');
+    else if (!detailsComplete(pickupDetails)) missing.push('Pickup: elevator or walk-up stairs');
+    if (!dropoff?.lat) missing.push('Drop-off address (pick it from the suggestions)');
+    else if (!dropoffDetails?.floor) missing.push('Drop-off property / floor');
+    else if (!detailsComplete(dropoffDetails)) missing.push('Drop-off: elevator or walk-up stairs');
+    if (outside) missing.push('An address is outside the service area');
+    if (!date) missing.push('Date');
+    if (items.trim().length < 2) missing.push('Items');
+
     const submit = async () => {
         setError('');
         setSaving(true);
@@ -368,6 +385,16 @@ const AdminOrderCreate = ({ drivers = [], initialCustomer = null, onCreated, onC
             </section>
 
             {error && <p className="form-inline-error">{error}</p>}
+            {missing.length > 0 && (
+                <div className="missing-box" role="status">
+                    <strong>To create the order, fill in:</strong>
+                    <ul>
+                        {missing.map((m) => (
+                            <li key={m}>{m}</li>
+                        ))}
+                    </ul>
+                </div>
+            )}
             <div className="record-actions-row">
                 <button className="crm-primary-btn" disabled={!valid || saving} onClick={submit}>
                     {saving ? 'Creating…' : payment === 'link' ? 'Create order & send payment link' : 'Create order'}

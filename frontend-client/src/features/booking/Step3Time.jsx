@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useBooking } from '../../context/BookingContext';
 import { api } from '../../api/client';
 import Button from '../../components/Button';
+import MissingList from '../../components/MissingList';
 import { COMPANY } from '../../data/company';
 
 const DAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -115,7 +116,9 @@ const Step3Time = () => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [availabilityLoaded, taken]);
 
+    const [tried, setTried] = useState(false);
     const handleContinue = () => {
+        if (!selectedSlot) return setTried(true);
         const dayObj = upcomingDays.find((d) => d.dateStr === selectedDate);
         const slotObj = TIME_SLOTS.find((s) => s.id === selectedSlot);
         if (!dayObj || !slotObj) return;
@@ -193,8 +196,9 @@ const Step3Time = () => {
                 {notice && <p className="form-inline-error">{notice}</p>}
             </div>
 
+            {tried && !selectedSlot && <MissingList items={['Arrival window (tap one of the times above)']} />}
             <div className="step-footer">
-                <Button onClick={handleContinue} disabled={!selectedSlot}>
+                <Button onClick={handleContinue}>
                     {selectedSlot ? 'Continue to payment →' : 'Pick an arrival window'}
                 </Button>
             </div>

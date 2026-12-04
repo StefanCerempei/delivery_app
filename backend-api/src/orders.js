@@ -193,8 +193,12 @@ export function toOrderDto(row, { includeCustomer = false, includeDriver = false
         amount: row.labor_cents != null ? cents(row.labor_cents) : dto.laborActual?.amount ?? null,
         requestedAt: iso(row.labor_requested_at),
         paidAt: iso(row.labor_paid_at),
-        method: row.labor_payment_method || null
+        method: row.labor_payment_method || null,
+        driverChoice: row.labor_choice || null
     };
+    // Jobul e terminat, dar șoferul n-a ales încă metoda de plată a manoperei (nu poate ieși din job)
+    dto.laborChoicePending =
+        row.status === 'completed' && ['pending_review', 'requested'].includes(row.labor_status) && row.labor_choice !== 'link';
 
     // Șoferul alocat și notele interne: doar în dispecerat (și în emailurile trimise de acolo).
     if (includeDriver) {

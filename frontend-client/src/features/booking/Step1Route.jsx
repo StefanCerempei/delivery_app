@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { COMPANY, LICENSE_LINE } from '../../data/company';
 import { useBooking } from '../../context/BookingContext';
@@ -8,6 +8,8 @@ import { startManualPin, confirmPin } from '../../utils/pinLocation';
 import GoogleRating from '../../components/GoogleRating';
 import { inServiceArea, SERVICE_AREA_LABEL } from '../../data/serviceArea';
 import Button from '../../components/Button';
+import MissingList from '../../components/MissingList';
+import { needsAccess } from '../../components/LocationDetails';
 
 const Step1Route = () => {
     const { bookingData, updateBookingData, nextStep, pinMode, setPinMode } = useBooking();
@@ -84,6 +86,25 @@ const Step1Route = () => {
     // Etajul (și liftul, dacă nu e parter / casă) e obligatoriu la ambele adrese
     const detailsReady = detailsComplete(bookingData.pickupDetails) && detailsComplete(bookingData.dropoffDetails);
     const isReady = addressesReady && detailsReady;
+    const [tried, setTried] = useState(false);
+
+    // Ce lipsește (arătat după ce clientul apasă butonul)
+    const missingFor = (label, loc, d) => {
+        if (!loc?.lat && !loc?.needsPin) return [`${label} address`];
+        if (needsPin(loc)) return [`${label}: mark the exact spot on the map`];
+        const out = [];
+        if (!d?.floor) out.push(`${label}: property / floor`);
+        else if (needsAccess(d.floor) && !d.elevator) out.push(`${label}: elevator or walk-up stairs`);
+        return out;
+    };
+    const missing = [
+        ...missingFor('Pickup', bookingData.pickup, bookingData.pickupDetails),
+        ...missingFor('Destination', bookingData.dropoff, bookingData.dropoffDetails)
+    ];
+    const handleContinue = () => {
+        if (isReady) return nextStep();
+        setTried(true);
+    };
 
     const handleSwapAddresses = () => {
         updateBookingData({
@@ -180,8 +201,9 @@ const Step1Route = () => {
                 </div>
             )}
 
+            {tried && !isReady && <MissingList items={missing} />}
             <div className="step-footer">
-                <Button onClick={nextStep} disabled={!isReady}>
+                <Button onClick={handleContinue} disabled={anyOutside}>
                     {anyOutside
                         ? 'Address outside our service area'
                         : needsPin(bookingData.pickup) || needsPin(bookingData.dropoff)

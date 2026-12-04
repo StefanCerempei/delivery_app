@@ -167,6 +167,28 @@ const DriverJobPage = () => {
     const [busy, setBusy] = useState(false);
     const [confirming, setConfirming] = useState(null); // acțiunea care așteaptă „Yes”
     const [cardPay, setCardPay] = useState(false); // clientul plătește cu cardul pe telefonul șoferului
+    const [leaveWarning, setLeaveWarning] = useState(false);
+    const locked = Boolean(job?.laborChoicePending);
+
+    // Jobul terminat, plata manoperei nealeasă: șoferul nu poate pleca din pagină
+    useEffect(() => {
+        if (!locked) return undefined;
+        const onBeforeUnload = (e) => {
+            e.preventDefault();
+            e.returnValue = '';
+        };
+        const onPopState = () => {
+            window.history.pushState(null, '', window.location.href);
+            setLeaveWarning(true);
+        };
+        window.history.pushState(null, '', window.location.href);
+        window.addEventListener('beforeunload', onBeforeUnload);
+        window.addEventListener('popstate', onPopState);
+        return () => {
+            window.removeEventListener('beforeunload', onBeforeUnload);
+            window.removeEventListener('popstate', onPopState);
+        };
+    }, [locked]);
     const [now, setNow] = useState(Date.now());
     const [hasDriverSession, setHasDriverSession] = useState(false);
 
@@ -252,7 +274,9 @@ const DriverJobPage = () => {
     return (
         <div className="job-page">
             <header className="job-header">
-                {hasDriverSession ? (
+                {job.laborChoicePending ? (
+                    <span className="job-back locked">🔒 Choose the payment method to finish</span>
+                ) : hasDriverSession ? (
                     <Link to="/driver" className="job-back">
                         ← My jobs
                     </Link>
@@ -391,6 +415,9 @@ const DriverJobPage = () => {
                                     />
                                 ) : (
                                     <div className="labor-pay-options">
+                                        {leaveWarning && (
+                                            <p className="job-error">Choose how the customer paid before leaving this job.</p>
+                                        )}
                                         <button className="job-btn" disabled={busy} onClick={() => ask('cash')}>
                                             💵 Cash or Check Payment
                                         </button>
@@ -401,6 +428,11 @@ const DriverJobPage = () => {
                                         <button className="job-btn" disabled={busy} onClick={() => setCardPay(true)}>
                                             ➕ New Credit Card
                                         </button>
+                                        {billing.status === 'pending_review' || job.laborChoicePending ? (
+                                            <button type="button" className="job-link-btn" disabled={busy} onClick={() => ask('link')}>
+                                                Customer can’t pay now — send a payment link
+                                            </button>
+                                        ) : null}
                                     </div>
                                 ))}
                         </div>

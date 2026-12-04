@@ -113,6 +113,7 @@ const toCard = (o, token) => ({
     timerRunning: Boolean(o.timeline?.arrivedAt && !o.timeline?.completedAt),
     labor: o.laborActual,
     laborStatus: o.laborBilling?.status || 'none',
+    laborChoicePending: Boolean(o.laborChoicePending),
     jobPath: `/driver/job/${token}`
 });
 

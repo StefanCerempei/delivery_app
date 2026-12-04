@@ -7,6 +7,7 @@ import { formatPrice } from '../../utils/formatters';
 import { isValidEmail, isValidPhone, formatUsPhone } from '../../utils/validators';
 import { api, toLocation, uploadOrderPhoto } from '../../api/client';
 import Button from '../../components/Button';
+import MissingList from '../../components/MissingList';
 import EmailVerifyCard from '../../components/EmailVerifyCard';
 import PaymentMethodPicker from '../../components/PaymentMethodPicker';
 import { describeDetails, needsAccess } from '../../components/LocationDetails';
@@ -108,18 +109,29 @@ const Step5Pay = () => {
             ? `${bookingData.scheduledTime.dateLabel} • ${bookingData.scheduledTime.slotLabel}`
             : 'Arrival window not selected';
 
+    const [authMissing, setAuthMissing] = useState([]);
+    const [payTried, setPayTried] = useState(false);
+    const payMissing = [
+        ...(!user ? ['Create your RELOQ account or log in (step 1 above)'] : []),
+        ...(user && !verified ? ['Verify your email with the code we sent'] : []),
+        ...(!bookingData.scheduledTime ? ['Arrival window (go back to Schedule)'] : []),
+        ...(!acceptTerms ? ['Tick the box to accept the Terms of Service'] : [])
+    ];
+
     const handleAccountSubmit = async (e) => {
         e.preventDefault();
         setAuthError('');
 
-        if (authMode === 'register' && fullName.trim().length < 2) return setAuthError('Please enter your full name.');
-        if (authMode === 'register' && !isValidPhone(phone))
-            return setAuthError('Please enter a valid US mobile number, e.g. (508) 555-0192.');
-        if (authMode === 'register' && ageConfirmed !== true) return setAuthError('Please confirm you are 18 or older to book with RELOQ.');
-        if (!isValidEmail(email)) return setAuthError('Please enter a valid email address.');
-        if (authMode === 'register' && password.length < 8)
-            return setAuthError('Password must be at least 8 characters.');
-        if (!password) return setAuthError('Please enter your password.');
+        // Toate câmpurile lipsă deodată, nu pe rând
+        const miss = [];
+        if (authMode === 'register' && fullName.trim().length < 2) miss.push('Full name');
+        if (authMode === 'register' && !isValidPhone(phone)) miss.push('US mobile phone, e.g. (508) 555-0192');
+        if (authMode === 'register' && ageConfirmed !== true) miss.push('Confirm you are 18 or older');
+        if (!isValidEmail(email)) miss.push('Valid email address');
+        if (authMode === 'register' && password.length < 8) miss.push('Password (at least 8 characters)');
+        else if (!password) miss.push('Password');
+        setAuthMissing(miss);
+        if (miss.length) return;
 
         setAuthBusy(true);
         try {
@@ -320,6 +332,7 @@ const Step5Pay = () => {
                                 className={`auth-tab ${authMode === mode ? 'active' : ''}`}
                                 onClick={() => {
                                     setAuthMode(mode);
+                                    setAuthMissing([]);
                                     setAuthError('');
                                 }}
                             >
@@ -391,6 +404,7 @@ const Step5Pay = () => {
                         </Link>
                     )}
 
+                    <MissingList items={authMissing} />
                     {authError && <p className="form-inline-error">{authError}</p>}
 
                     <button type="submit" className="create-account-btn" disabled={authBusy}>
@@ -487,11 +501,15 @@ const Step5Pay = () => {
                                 </span>
                             </label>
                         )}
+                        {payTried && <MissingList items={payMissing} />}
                         <div className="step-footer">
                             <Button
-                                onClick={handleCreateOrder}
+                                onClick={() => {
+                                    if (payMissing.length) return setPayTried(true);
+                                    handleCreateOrder();
+                                }}
                                 loading={isCreating}
-                                disabled={!user || !verified || totalAmount == null || !acceptTerms}
+                                disabled={totalAmount == null}
                             >
                                 {photoUpload
                                     ? `Uploading photos ${Math.min(photoUpload.done + 1, photoUpload.total)}/${photoUpload.total}…`

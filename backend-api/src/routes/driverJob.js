@@ -56,6 +56,7 @@ const toJobDto = (o) => ({
     laborActual: o.laborActual,
     laborBilling: { status: o.laborBilling?.status || 'none', amount: o.laborBilling?.amount ?? null, method: o.laborBilling?.method || null },
     cardOnFile: o.cardOnFile || null,
+    laborChoicePending: Boolean(o.laborChoicePending),
     directionsUrl: directions(o),
     photoIds: o.photoIds || [],
     signatures: o.signatures || { start: null, end: null }
@@ -139,6 +140,7 @@ router.post('/job/:token/labor/link', jobLimiter, async (req, res) => {
     if (!job) return;
     const result = await requestLaborPayment(job.id);
     if (result.error) return res.status(result.status).json({ error: result.error });
+    await pool.query("UPDATE orders SET labor_choice = 'link' WHERE code = ?", [job.id]);
     res.json({ job: toJobDto(await loadJob(req.params.token)) });
 });
 

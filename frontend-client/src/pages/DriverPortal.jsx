@@ -208,6 +208,12 @@ const DriverPortal = () => {
         setState({ loading: false, driver: null, active: [], done: [], loginError: '' });
     };
 
+    // Un job terminat fără metoda de plată aleasă: șoferul e trimis înapoi la el
+    const pendingPay = (state.done || []).find((j) => j.laborChoicePending);
+    useEffect(() => {
+        if (pendingPay) navigate(pendingPay.jobPath, { replace: true });
+    }, [pendingPay, navigate]);
+
     const today = businessToday();
     const todays = state.active.filter((j) => dayKey(j.scheduledFor) <= today);
     const upcoming = state.active.filter((j) => dayKey(j.scheduledFor) > today);

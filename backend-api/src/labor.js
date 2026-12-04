@@ -172,7 +172,7 @@ export async function reopenLabor(code) {
     if (!row) return { error: 'Order not found.', status: 404 };
     if (!['paid_cash', 'waived'].includes(row.labor_status)) return { error: 'Only cash or waived labor can be reopened.', status: 409 };
     await pool.query(
-        "UPDATE orders SET labor_status = 'pending_review', labor_cents = ?, labor_paid_at = NULL, labor_payment_method = NULL WHERE id = ?",
+        "UPDATE orders SET labor_status = 'pending_review', labor_cents = ?, labor_paid_at = NULL, labor_payment_method = NULL, labor_choice = NULL WHERE id = ?",
         [laborCents(row), row.id]
     );
     return { order: dto(await loadRow(code)) };
