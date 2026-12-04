@@ -203,7 +203,7 @@ const Step3Time = () => {
                     Our crew calls you about 45 minutes before arrival
                 </p>
                 <p className="trust-note">
-                    Free cancellation up to {COMPANY.freeCancellationHours} hours before your arrival window
+                    Free cancellation within {COMPANY.freeCancellationHours} hours of booking
                 </p>
             </div>
         </div>

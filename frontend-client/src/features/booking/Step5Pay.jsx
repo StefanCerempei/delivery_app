@@ -235,6 +235,25 @@ const Step5Pay = () => {
                         <small className="recap-price-note">due at booking</small>
                     </span>
                 </div>
+                <div className="recap-addresses">
+                    <div className="recap-addr-line">
+                        <span className="mini-dot blue" />
+                        <span className="recap-addr-text">
+                            <small className="recap-addr-label">Pickup</small>
+                            <strong className="recap-addr-main">{bookingData.pickup?.address}</strong>
+                            {describeDetails(bookingData.pickupDetails) && <small className="recap-addr-details">{describeDetails(bookingData.pickupDetails)}</small>}
+                        </span>
+                    </div>
+                    <div className="recap-addr-line">
+                        <span className="mini-dot green" />
+                        <span className="recap-addr-text">
+                            <small className="recap-addr-label">Destination</small>
+                            <strong className="recap-addr-main">{bookingData.dropoff?.address}</strong>
+                            {describeDetails(bookingData.dropoffDetails) && <small className="recap-addr-details">{describeDetails(bookingData.dropoffDetails)}</small>}
+                        </span>
+                    </div>
+                </div>
+
                 {/* Cod de discount */}
                 {order ? (
                     order.discount && (
@@ -278,23 +297,6 @@ const Step5Pay = () => {
                     </form>
                 )}
                 {discountError && !discount && <p className="discount-error">{discountError}</p>}
-
-                <div className="recap-addresses">
-                    <div className="recap-addr-line">
-                        <span className="mini-dot blue" />
-                        <span>
-                            {bookingData.pickup?.address}
-                            {describeDetails(bookingData.pickupDetails) && <small className="recap-addr-details">{describeDetails(bookingData.pickupDetails)}</small>}
-                        </span>
-                    </div>
-                    <div className="recap-addr-line">
-                        <span className="mini-dot green" />
-                        <span>
-                            {bookingData.dropoff?.address}
-                            {describeDetails(bookingData.dropoffDetails) && <small className="recap-addr-details">{describeDetails(bookingData.dropoffDetails)}</small>}
-                        </span>
-                    </div>
-                </div>
             </div>
 
             {/* 2. Cont */}
@@ -458,7 +460,7 @@ const Step5Pay = () => {
                             This is your booking price. Labor is billed after the job
                             {order?.price?.labor ? ` (${order.price.labor.label})` : ''}, based on actual time from crew arrival to completion.
                         </p>
-                        <p className="trust-note">Payments are processed securely by Stripe and PayPal — card details never touch RELOQ servers.</p>
+                        <p className="trust-note">Payments are processed securely by Stripe — card details never touch RELOQ servers.</p>
                     </>
                 ) : (
                     <>
@@ -468,7 +470,7 @@ const Step5Pay = () => {
                                 ← Pick another arrival window
                             </button>
                         )}
-                        <GoogleRating className="google-rating-pay" extra={`Free cancellation up to ${COMPANY.freeCancellationHours}h before`} />
+                        <GoogleRating className="google-rating-pay" extra={`Free cancellation within ${COMPANY.freeCancellationHours} hours of booking`} />
                         {user && verified && (
                             <label className="terms-accept">
                                 <input type="checkbox" name="acceptTerms" checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)} />

@@ -7,6 +7,13 @@
 // Hostinger (domeniu): SMTP_HOST=smtp.hostinger.com SMTP_PORT=465  SMTP_PASS=<parola căsuței de email>
 
 import nodemailer from 'nodemailer';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// Logo-ul din antetul emailurilor e atașat în email (CID), nu încărcat de pe site:
+// apare și când clientul de email blochează imaginile externe.
+export const LOGO_CID = 'reloq-logo@reloqmove.com';
+const LOGO_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), '../assets/email-logo-light.png');
 
 const host = process.env.SMTP_HOST?.trim();
 const user = process.env.SMTP_USER?.trim();
@@ -64,6 +71,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  */
 export async function sendMailSafe({ to, subject, html, text, replyTo, attachments }) {
     if (!transporter || !to) return false;
+    if (html?.includes(`cid:${LOGO_CID}`)) {
+        attachments = [...(attachments || []), { filename: 'reloq-logo.png', path: LOGO_FILE, cid: LOGO_CID, contentDisposition: 'inline' }];
+    }
     for (let attempt = 1; attempt <= 2; attempt++) {
         try {
             const info = await transporter.sendMail({
@@ -111,6 +121,9 @@ export async function waitForMail(promise, ms = 25000) {
 /** Trimite un email și așteaptă rezultatul (pentru coduri de verificare, unde clientul trebuie să știe dacă a plecat). */
 export async function sendMailNow({ to, subject, html, text }) {
     if (!transporter) throw new Error('Email is not configured');
-    const info = await transporter.sendMail({ from: mailSettings.from, to, subject, html, text });
+    const attachments = html?.includes(`cid:${LOGO_CID}`)
+        ? [{ filename: 'reloq-logo.png', path: LOGO_FILE, cid: LOGO_CID, contentDisposition: 'inline' }]
+        : undefined;
+    const info = await transporter.sendMail({ from: mailSettings.from, to, subject, html, text, attachments });
     console.log(`[reloq] Email trimis: „${subject}” → ${to} (${info.messageId})`);
 }

@@ -5,6 +5,8 @@ import PhotoGallery from '../components/PhotoGallery';
 import { PageLoader } from '../components/Spinner';
 import Logo from '../components/Logo';
 import SignaturePad from '../components/SignaturePad';
+import PaymentMethodPicker from '../components/PaymentMethodPicker';
+import { stripePromise, stripeAppearance } from '../utils/stripe';
 import './DriverJob.css';
 
 const fmtTime = (iso) => (iso ? new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : null);
@@ -35,8 +37,8 @@ const clock = (secs) => {
 };
 
 const LABOR_TEXT = {
-    pending_review: 'Dispatch will review the time and send the customer a payment request.',
-    requested: 'Payment request sent to the customer (email + their account).',
+    pending_review: 'How does the customer want to pay?',
+    requested: 'Payment link sent to the customer (email + their RELOQ account). They can still pay here by card or in cash.',
     paid: '✓ Customer paid online.',
     paid_cash: '✓ Marked as paid in cash.',
     waived: 'No labor charge for this job.'
@@ -46,7 +48,8 @@ const CONFIRM = {
     on_my_way: 'Leaving for the pickup now?',
     arrived: 'Arrived at the pickup? The labor timer starts now.',
     completed: 'Job finished? The labor timer stops and can’t be restarted.',
-    cash: 'Customer paid the labor in cash?'
+    cash: 'Customer paid the labor in cash?',
+    link: 'Send the payment link to the customer’s email and RELOQ account?'
 };
 
 const SIGN_KIND = { arrived: 'start', completed: 'end' };
@@ -118,12 +121,50 @@ const SignatureSheet = ({ action, job, busy, error, onSubmit, onCancel }) => {
 };
 
 /** Pagina de job a șoferului: /job/<token> (fără cont; linkul vine prin email). */
+/**
+ * Clientul plătește manopera cu cardul direct pe telefonul șoferului.
+ * Doar card (fără Apple Pay / Google Pay: acelea ar folosi portofelul de pe telefonul șoferului).
+ */
+const DriverCardPayment = ({ token, job, onPaid, onCancel }) => {
+    const [intent, setIntent] = useState(null);
+    const [error, setError] = useState('');
+    useEffect(() => {
+        api.jobLaborCardIntent(token)
+            .then(setIntent)
+            .catch((e) => setError(e.message));
+    }, [token]);
+    return (
+        <div className="driver-card-pay">
+            <p className="job-confirm-q">Hand the phone to the customer to enter their card.</p>
+            {!stripePromise && <p className="job-error">Card payments aren’t available right now. Use the payment link or cash.</p>}
+            {error && <p className="job-error">{error}</p>}
+            {!intent && !error && stripePromise && <PageLoader label="Preparing the card payment…" compact />}
+            {intent && stripePromise && (
+                <PaymentMethodPicker
+                    stripePromise={stripePromise}
+                    appearance={stripeAppearance}
+                    order={{ id: job.id, totalAmount: intent.amount, currency: intent.currency }}
+                    clientSecret={intent.clientSecret}
+                    onPaid={onPaid}
+                    returnParam="labor_return"
+                    confirmOnServer={() => api.jobLaborCardConfirm(token)}
+                    exclude={['applePay', 'googlePay', 'amazonPay', 'paypal']}
+                />
+            )}
+            <button className="job-btn" onClick={onCancel}>
+                ← Other payment options
+            </button>
+        </div>
+    );
+};
+
 const DriverJobPage = () => {
     const { token } = useParams();
     const [job, setJob] = useState(null);
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
     const [confirming, setConfirming] = useState(null); // acțiunea care așteaptă „Yes”
+    const [cardPay, setCardPay] = useState(false); // clientul plătește cu cardul pe telefonul șoferului
     const [now, setNow] = useState(Date.now());
     const [hasDriverSession, setHasDriverSession] = useState(false);
 
@@ -170,7 +211,7 @@ const DriverJobPage = () => {
         setBusy(true);
         setError('');
         try {
-            const { job } = await api.jobAction(token, action, body);
+            const { job } = action === 'link' ? await api.jobLaborLink(token) : await api.jobAction(token, action, body);
             setJob(job);
             setNow(Date.now());
             setConfirming(null);
@@ -297,11 +338,30 @@ const DriverJobPage = () => {
                             <span className="timer-clock done">{job.laborActual ? `${job.laborActual.minutes} min` : clock(secs)}</span>
                             {job.laborActual && <strong className="labor-amount">${job.laborActual.amount.toFixed(2)} labor</strong>}
                             {LABOR_TEXT[billing.status] && <p className="labor-status">{LABOR_TEXT[billing.status]}</p>}
-                            {['pending_review', 'requested'].includes(billing.status) && (
-                                <button className="job-btn" disabled={busy} onClick={() => ask('cash')}>
-                                    💵 Customer paid in cash
-                                </button>
-                            )}
+                            {['pending_review', 'requested'].includes(billing.status) &&
+                                (cardPay ? (
+                                    <DriverCardPayment
+                                        token={token}
+                                        job={job}
+                                        onPaid={(j) => {
+                                            setCardPay(false);
+                                            if (j) setJob(j);
+                                        }}
+                                        onCancel={() => setCardPay(false)}
+                                    />
+                                ) : (
+                                    <div className="labor-pay-options">
+                                        <button className="job-btn primary" disabled={busy} onClick={() => setCardPay(true)}>
+                                            💳 Customer pays by card now
+                                        </button>
+                                        <button className="job-btn" disabled={busy} onClick={() => ask('link')}>
+                                            ✉️ {billing.status === 'requested' ? 'Resend payment link' : 'Send payment link to the customer'}
+                                        </button>
+                                        <button className="job-btn" disabled={busy} onClick={() => ask('cash')}>
+                                            💵 Customer paid in cash
+                                        </button>
+                                    </div>
+                                ))}
                         </div>
                     )}
                 </>

@@ -178,3 +178,9 @@
 .sig-line { position: absolute; left: 18px; right: 18px; bottom: 38px; border-bottom: 1.5px dashed #c4ccd6; pointer-events: none; }
 .sig-clear { position: absolute; top: 8px; right: 8px; padding: 6px 12px; border: 1px solid #d3d9e0; border-radius: 999px; background: #fff; color: #0b1f3b; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .sig-clear:disabled { opacity: 0.4; cursor: default; }
+
+/* Plata manoperei: șoferul alege cum plătește clientul */
+.labor-pay-options { display: flex; flex-direction: column; gap: 10px; width: 100%; margin-top: 6px; }
+.labor-pay-options .job-btn { width: 100%; }
+.driver-card-pay { display: flex; flex-direction: column; gap: 12px; width: 100%; margin-top: 6px; text-align: left; }
+.driver-card-pay .job-btn { width: 100%; }

@@ -2,14 +2,15 @@
 import crypto from 'node:crypto';
 import { VEHICLES, priceLines } from './pricing.js';
 
-const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // fără 0/O, 1/I
-
-/** Cod de comandă greu de ghicit: RLQ-XXXXXXXX (32^8 ≈ 1 trilion combinații). */
-export function newOrderCode() {
-    const bytes = crypto.randomBytes(8);
-    let out = '';
-    for (const b of bytes) out += CODE_ALPHABET[b % CODE_ALPHABET.length];
-    return `RLQ-${out}`;
+/**
+ * Numărul comenzii: RLQ-#### (4 cifre, ex. RLQ-4821), ușor de citit și de spus la telefon.
+ * Comenzile sunt vizibile doar clientului lor și dispeceratului, deci codul nu trebuie să fie secret.
+ * Dacă cele 4 cifre se aglomerează (multe coduri ocupate), se trece la 5, apoi la 6 cifre.
+ */
+export function newOrderCode(attempt = 0) {
+    const digits = attempt < 20 ? 4 : attempt < 35 ? 5 : 6;
+    const min = 10 ** (digits - 1);
+    return `RLQ-${crypto.randomInt(min, min * 10)}`;
 }
 
 const cents = (v) => Math.round(Number(v)) / 100;
@@ -259,8 +260,8 @@ export async function insertOrderRow(conn, o) {
             );
             return code;
         } catch (err) {
-            if (err.code === 'ER_DUP_ENTRY' && attempt < 3) {
-                code = newOrderCode();
+            if (err.code === 'ER_DUP_ENTRY' && attempt < 50) {
+                code = newOrderCode(attempt + 1);
                 continue;
             }
             throw err;

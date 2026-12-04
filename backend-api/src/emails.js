@@ -1,5 +1,5 @@
 // Șabloanele emailurilor. Tot textul introdus de clienți e escapat (fără HTML injectat în emailuri).
-import { mailSettings, sendMailInBackground, sendMailNow } from './mailer.js';
+import { mailSettings, sendMailInBackground, sendMailNow, LOGO_CID } from './mailer.js';
 import { describeLocation } from './orders.js';
 
 const BRAND = {
@@ -66,9 +66,7 @@ function layout({ preheader, title, intro, body }) {
 <tr><td align="center">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #E6E9EE">
     <tr><td style="background:#ffffff;padding:16px 24px 12px;border-bottom:3px solid ${BRAND.red}">
-      ${BRAND.logoUrl
-          ? `<img src="${BRAND.logoUrl}" alt="RELOQ Moving Services" width="180" height="63" style="display:block;border:0;outline:none;text-decoration:none">`
-          : `<span style="font-size:22px;font-weight:900;letter-spacing:1px;color:${BRAND.red}">RELO</span><span style="font-size:22px;font-weight:900;letter-spacing:1px;color:${BRAND.navy}">Q</span><span style="display:block;font-size:10px;letter-spacing:3px;color:${BRAND.navy};margin-top:6px">MOVING SERVICES</span>`}
+      <img src="cid:${LOGO_CID}" alt="RELOQ Moving Services" width="180" height="63" style="display:block;border:0;outline:none;text-decoration:none">
     </td></tr>
     <tr><td style="padding:28px">
       <h1 style="margin:0 0 10px;font-size:22px;line-height:1.25;color:#111827">${esc(title)}</h1>
@@ -160,9 +158,9 @@ export function notifyOrderConfirmed(order) {
             intro: `Hi ${esc(firstName)}, good news — your RELOQ booking is confirmed! Here are your details. We'll let you know when your crew is on the way.`,
             body: `${detailsTable(rows)}${button(link('/account'), 'View my bookings')}
 <p style="margin:16px 0 0;font-size:13px;line-height:1.55;color:${BRAND.gray}">${esc(laborNote(order))}</p>
-<p style="margin:12px 0 0;font-size:13px;color:${BRAND.gray}">Need to change or cancel? Free cancellation up to 24 hours before your arrival window. Just reply to this email or call us with your order number.</p>`
+<p style="margin:12px 0 0;font-size:13px;color:${BRAND.gray}">Need to change or cancel? Free cancellation within 24 hours of booking. Just reply to this email or call us with your order number.</p>`
         }),
-        text: `Your RELOQ move is confirmed.\n\n${orderText(order, rows)}\n\n${laborNote(order)}\n\nFree cancellation up to 24 hours before your arrival window. Questions: ${BRAND.phone} / ${BRAND.email}`
+        text: `Your RELOQ move is confirmed.\n\n${orderText(order, rows)}\n\n${laborNote(order)}\n\nFree cancellation within 24 hours of booking. Questions: ${BRAND.phone} / ${BRAND.email}`
     });
 }
 

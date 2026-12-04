@@ -2702,3 +2702,25 @@ html, body { overscroll-behavior-y: none; }
 @media (max-width: 480px) {
     .item-detect { flex-direction: column; align-items: stretch; }
 }
+
+/* ===== Pasul de plată: adresele mai vizibile, codul de discount sub ele ===== */
+.checkout-recap-card .recap-addresses {
+    gap: 10px;
+    margin: 4px 0 12px;
+    padding: 12px 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-md, 12px);
+    background-color: var(--surface-2, rgba(255, 255, 255, 0.04));
+}
+.checkout-recap-card .recap-addr-line { align-items: flex-start; font-size: 15px; color: var(--text); }
+.checkout-recap-card .recap-addr-line .mini-dot { margin-top: 20px; }
+.checkout-recap-card .recap-addr-line span.recap-addr-text { white-space: normal; overflow: visible; min-width: 0; }
+.recap-addr-label {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+.recap-addr-main { display: block; font-size: 15px; font-weight: 700; line-height: 1.35; color: var(--text); overflow-wrap: anywhere; }

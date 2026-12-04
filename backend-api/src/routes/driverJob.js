@@ -10,7 +10,8 @@ import { notifyStatusChange } from '../emails.js';
 import { waitForMail } from '../mailer.js';
 import { sendDriverReminders } from '../jobs.js';
 import { sendPhoto } from '../photos.js';
-import { onJobCompleted, markLaborCash, UNPAID_LABOR } from '../labor.js';
+import { onJobCompleted, markLaborCash, UNPAID_LABOR, requestLaborPayment, prepareLaborForCard, laborPaymentIntent, syncLaborPayment } from '../labor.js';
+import { stripe } from '../stripe.js';
 import { parseSignature, saveSignature, signaturesFor } from '../signatures.js';
 import { TERMS_VERSION } from './orders.js';
 
@@ -111,6 +112,54 @@ router.post('/job/:token/cash', jobLimiter, async (req, res) => {
     const result = await markLaborCash(job.id);
     if (result.error) return res.status(result.status).json({ error: result.error });
     res.json({ job: toJobDto(await loadJob(req.params.token)) });
+});
+
+/*
+ * După job, șoferul alege cum plătește clientul manopera:
+ *   link  — cererea de plată pe email + în contul clientului (clientul plătește singur, mai târziu)
+ *   card  — clientul introduce cardul direct pe telefonul șoferului
+ *   cash  — ruta /cash de mai sus
+ */
+async function unpaidLaborJob(req, res) {
+    const job = await loadJob(req.params.token);
+    if (!job || job.status === 'pending_payment') {
+        gone(res);
+        return null;
+    }
+    if (job.status !== 'completed' || !UNPAID_LABOR.includes(job.laborBilling.status)) {
+        res.status(409).json({ error: 'There is no unpaid labor on this job.' });
+        return null;
+    }
+    return job;
+}
+
+router.post('/job/:token/labor/link', jobLimiter, async (req, res) => {
+    const job = await unpaidLaborJob(req, res);
+    if (!job) return;
+    const result = await requestLaborPayment(job.id);
+    if (result.error) return res.status(result.status).json({ error: result.error });
+    res.json({ job: toJobDto(await loadJob(req.params.token)) });
+});
+
+router.post('/job/:token/labor/card-intent', jobLimiter, async (req, res) => {
+    if (!stripe) return res.status(400).json({ error: 'Card payments are not enabled. Use the payment link or cash.' });
+    const job = await unpaidLaborJob(req, res);
+    if (!job) return;
+    const prepared = await prepareLaborForCard(job.id);
+    if (prepared.error) return res.status(prepared.status).json({ error: prepared.error });
+    const result = await laborPaymentIntent(prepared.row, prepared.row.customer_email);
+    if (result.error) return res.status(result.status).json({ error: result.error });
+    res.json({ clientSecret: result.clientSecret, amount: prepared.row.labor_cents / 100, currency: prepared.row.currency });
+});
+
+router.post('/job/:token/labor/card-confirm', jobLimiter, async (req, res) => {
+    const job = await loadJob(req.params.token);
+    if (!job || job.status === 'pending_payment') return gone(res);
+    const [[row]] = await pool.query('SELECT labor_payment_intent_id FROM orders WHERE code = ?', [job.id]);
+    if (!stripe || !row?.labor_payment_intent_id) return res.status(400).json({ error: 'No card payment in progress.' });
+    const { paid, status } = await syncLaborPayment(row.labor_payment_intent_id);
+    if (!paid) return res.status(402).json({ error: 'The payment has not gone through yet.', status });
+    res.json({ order: toJobDto(await loadJob(req.params.token)) });
 });
 
 router.post('/job/:token/:action', jobLimiter, async (req, res) => {

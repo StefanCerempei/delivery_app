@@ -70,6 +70,12 @@ app.use(
     })
 );
 
+// Logo-urile din emailuri pot fi afișate de orice client de email (nu doar de pe app.reloqmove.com)
+app.use(/^\/email-logo/, (_req, res, next) => {
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
+    next();
+});
+
 if (config.corsOrigin) {
     // Folosit doar dacă frontend-ul e pe alt domeniu decât API-ul.
     app.use('/api', (req, res, next) => {

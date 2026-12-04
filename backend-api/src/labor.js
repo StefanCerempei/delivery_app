@@ -73,6 +73,27 @@ export async function onJobCompleted(code) {
     if ((await getSetting('labor_auto_request')) === 'true') await requestLaborPayment(code);
 }
 
+/**
+ * Clientul plătește cu cardul direct pe telefonul șoferului: manopera trece în „requested”
+ * fără email (clientul e de față), ca să se poată crea plata Stripe.
+ */
+export async function prepareLaborForCard(code) {
+    const row = await loadRow(code);
+    if (!row) return { error: 'Order not found.', status: 404 };
+    if (row.status !== 'completed') return { error: 'The job has to be completed first.', status: 409 };
+    const amount = laborCents(row);
+    if (!amount) return { error: 'There is no labor time for this job yet.', status: 409 };
+    if (!['none', 'pending_review', 'requested'].includes(row.labor_status)) return { error: 'Labor for this job is already settled.', status: 409 };
+    if (row.labor_cents !== amount) await cancelLaborIntent(row);
+    if (row.labor_status !== 'requested' || row.labor_cents !== amount) {
+        await pool.query(
+            "UPDATE orders SET labor_status = 'requested', labor_cents = ?, labor_requested_at = COALESCE(labor_requested_at, UTC_TIMESTAMP()) WHERE id = ?",
+            [amount, row.id]
+        );
+    }
+    return { row: await loadRow(code) };
+}
+
 /** Plătit cash (șofer sau dispecer). */
 export async function markLaborCash(code) {
     const row = await loadRow(code);
