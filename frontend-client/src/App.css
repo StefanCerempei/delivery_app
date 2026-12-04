@@ -292,7 +292,7 @@ textarea {
 
 /* Hartă deschisă, estompată și ușor întunecată, ca să nu bată peste panoul închis */
 .leaflet-tile-pane {
-    filter: grayscale(40%) brightness(70%) contrast(92%) saturate(60%);
+    filter: grayscale(30%) brightness(86%) contrast(95%) saturate(72%);
 }
 
 .custom-map-pin {
