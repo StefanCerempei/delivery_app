@@ -22,7 +22,7 @@ import { checkDiscount, discountCents } from '../discounts.js';
 import { completeCheckout } from '../paymentLinks.js';
 
 // Versiunea termenilor acceptați la rezervare; schimb-o când se modifică Terms of Service.
-export const TERMS_VERSION = '2026-12';
+export const TERMS_VERSION = '2026-12-04';
 
 /** Ambele adrese în zona deservită (Massachusetts, de la Worcester spre est)? Altfel răspunde 422. */
 export function outsideArea(data, res) {

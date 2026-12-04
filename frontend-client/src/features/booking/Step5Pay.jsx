@@ -115,7 +115,7 @@ const Step5Pay = () => {
         ...(!user ? ['Create your RELOQ account or log in (step 1 above)'] : []),
         ...(user && !verified ? ['Verify your email with the code we sent'] : []),
         ...(!bookingData.scheduledTime ? ['Arrival window (go back to Schedule)'] : []),
-        ...(!acceptTerms ? ['Tick the box to accept the Terms of Service'] : [])
+        ...(!acceptTerms ? ['Tick the box to accept the Terms & Conditions'] : [])
     ];
 
     const handleAccountSubmit = async (e) => {
@@ -417,7 +417,7 @@ const Step5Pay = () => {
 
                     <p className="trust-note legal-inline-links auth-consent">
                         By continuing you agree to RELOQ’s{' '}
-                        <Link to="/terms" target="_blank" rel="noopener">Terms of Service</Link> and{' '}
+                        <Link to="/terms" target="_blank" rel="noopener">Terms &amp; Conditions</Link> and{' '}
                         <Link to="/privacy" target="_blank" rel="noopener">Privacy Policy</Link>.
                     </p>
                 </form>
@@ -491,7 +491,7 @@ const Step5Pay = () => {
                                 <span>
                                     I agree to the{' '}
                                     <Link to="/terms" target="_blank" rel="noopener">
-                                        Terms of Service
+                                        Terms &amp; Conditions
                                     </Link>
                                     . I understand that my labor charge is calculated after the service is completed, based on the actual time
                                     from crew arrival at pickup until the job is completed at destination. Time is billed in 5-minute increments.

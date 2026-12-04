@@ -72,7 +72,7 @@ function pages() {
         ['Book a move', '/'],
         ['About RELOQ', '/about'],
         ['Contact', '/contact'],
-        ['Terms of Service', '/terms'],
+        ['Terms & Conditions', '/terms'],
         ['Privacy Policy', '/privacy'],
         ['RELOQ Moving Services website', COMPANY.website]
     ];
@@ -189,9 +189,9 @@ function pages() {
             ]
         },
         '/terms': {
-            title: 'Terms of Service — RELOQ Moving Services',
-            description: 'Terms of Service for RELOQ Moving Services bookings: payment at booking, labor billed after the job, cancellations and liability.',
-            h1: 'Terms of Service',
+            title: 'Terms & Conditions — RELOQ Moving Services',
+            description: 'RELOQ Express Terms & Conditions: reservations, charges and payment, customer responsibilities, specialty items, cancellations and claims.',
+            h1: 'Terms & Conditions',
             type: 'WebPage',
             sections: [
                 {
@@ -214,7 +214,7 @@ function pages() {
                         'We collect the details needed to perform your move: your account (name, email, phone), pickup and drop-off addresses with access details, item descriptions and photos, and payment status. Card details are processed by Stripe and PayPal and never stored by RELOQ.',
                         `Privacy questions or data requests: ${COMPANY.email}.`
                     ],
-                    links: [['Contact', '/contact'], ['Terms of Service', '/terms']]
+                    links: [['Contact', '/contact'], ['Terms & Conditions', '/terms']]
                 }
             ]
         }
@@ -493,7 +493,7 @@ export function llmsTxt(base) {
         `- [Book a move](${base}/): online booking — addresses, items, vehicle, arrival window, payment`,
         `- [About](${base}/about): company, licenses and services`,
         `- [Contact](${base}/contact): phone, email and address`,
-        `- [Terms of Service](${base}/terms): payments, labor billing, cancellations`,
+        `- [Terms & Conditions](${base}/terms): payments, labor billing, cancellations`,
         `- [Privacy Policy](${base}/privacy): personal data and payments`,
         '',
         '## Pricing',

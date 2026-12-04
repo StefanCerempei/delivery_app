@@ -1,282 +1,241 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import LegalLayout, { CompanyName, Field } from './LegalLayout';
-import { COMPANY, LICENSE_LINE } from '../data/company';
+import LegalLayout from './LegalLayout';
+import { COMPANY } from '../data/company';
 
+// Textul oficial primit de la RELOQ (RELOQ Express – Terms & Conditions).
+// La orice schimbare: actualizează și TERMS_VERSION în backend-api/src/routes/orders.js.
 const SECTIONS = [
-    ['agreement', 'Agreement to these terms'],
-    ['service', 'Our service'],
-    ['eligibility', 'Eligibility and accounts'],
-    ['bookings', 'Bookings'],
-    ['pricing', 'Pricing and payment'],
-    ['cancellations', 'Changes and cancellations'],
-    ['your-responsibilities', 'Your responsibilities'],
-    ['prohibited-items', 'Items we cannot move'],
-    ['damage', 'Liability for your belongings and claims'],
-    ['liability', 'Limitation of liability'],
-    ['indemnity', 'Indemnity'],
-    ['acceptable-use', 'Acceptable use of the website'],
-    ['ip', 'Intellectual property'],
-    ['termination', 'Suspension and termination'],
-    ['law', 'Governing law and disputes'],
-    ['changes', 'Changes to these terms'],
-    ['contact', 'Contact us']
+    ['reservations', 'Service Overview & Reservations'],
+    ['charges', 'Charges, Estimates & Payment'],
+    ['inventory', 'Inventory & Customer Responsibilities'],
+    ['specialty-items', 'Specialty & Heavy Items'],
+    ['protection', 'Furniture Protection, Packing & Handling'],
+    ['access', 'Access, Parking & Property Conditions'],
+    ['safety', 'Safety & Right to Refuse or Stop Service'],
+    ['cancellations', 'Cancellations & Rescheduling'],
+    ['prohibited-items', 'Prohibited & Restricted Items'],
+    ['claims', 'Claims, Existing Damage & Customer Property'],
+    ['agreement', 'Customer Agreement & Contact']
 ];
 
 const TermsOfService = () => (
-    <LegalLayout title="Terms of Service" sections={SECTIONS}>
+    <LegalLayout title="RELOQ Express – Terms & Conditions" sections={SECTIONS} effectiveDate={COMPANY.termsEffectiveDate}>
         <p className="legal-lead">
-            These terms explain how booking a move with {COMPANY.brand} works: what we do, what we need from you, how
-            pricing and cancellations work, and what happens if something goes wrong. Please read them before you book.
+            Please review these Terms &amp; Conditions before placing a reservation through app.reloqmove.com. By
+            submitting a reservation or using RELOQ Express, you acknowledge that you have read, understood, and agree to
+            these terms.
         </p>
 
-        <section id="agreement">
-            <h2>1. Agreement to these terms</h2>
+        <section id="reservations">
+            <h2>1. Service Overview &amp; Reservations</h2>
             <p>
-                These Terms of Service (“Terms”) are an agreement between you and <CompanyName /> (“RELOQ”, “we”, “us”).
-                By creating an account or making a booking on {COMPANY.website}, you agree to these Terms and to our{' '}
-                <Link to="/privacy">Privacy Policy</Link>. If you do not agree, please do not use the service.
+                RELOQ Express provides on-demand and scheduled moving, transportation, furniture pickup and delivery, and
+                related handling services, subject to the options and service details made available in the app.
+            </p>
+            <p>
+                A reservation is subject to availability and is considered confirmed only after the booking process is
+                completed and confirmation is issued by RELOQ. The customer is responsible for reviewing the selected
+                service, crew and vehicle option, pickup and delivery details, and all information displayed before
+                confirming the reservation.
+            </p>
+            <p>
+                Any arrival or delivery time shown in the app is an estimated service window unless RELOQ expressly
+                confirms a guaranteed appointment. Traffic, weather, access conditions, prior service duration, and other
+                circumstances outside RELOQ’s reasonable control may affect arrival or completion times.
             </p>
         </section>
 
-        <section id="service">
-            <h2>2. Our service</h2>
+        <section id="charges">
+            <h2>2. Charges, Estimates &amp; Payment</h2>
             <p>
-                RELOQ provides on-demand moving and delivery services: picking up items at one address, transporting
-                them and delivering them to another, with loading and unloading by our own crews. We are a licensed,
-                bonded and insured mover ({LICENSE_LINE}) and currently operate in{' '}
-                <Field value={COMPANY.serviceArea} label="Service area" />. Vehicle types, crew sizes and the items each
-                vehicle is suited for are described when you book.
+                The applicable charges and payment amounts for the selected service are presented in the RELOQ Express
+                app during the booking process. These Terms &amp; Conditions do not establish or list service rates. The
+                amounts and payment schedule displayed in the app at the time of booking govern the reservation, subject
+                to any changes permitted under these terms.
+            </p>
+            <p>
+                Certain charges may be collected when the reservation is placed to secure the service. Any variable labor
+                or time-based charges, where applicable, are determined from the actual service time and are collected in
+                accordance with the payment authorization provided during booking.
+            </p>
+            <p>
+                Any labor duration, service duration, or total shown before completion is an estimate unless expressly
+                identified as a guaranteed fixed amount. Actual time may vary based on the inventory, access, carrying
+                distance, stairs, elevators, waiting, customer instructions, and other conditions encountered during the
+                service.
+            </p>
+            <p>
+                By placing a reservation, the customer authorizes RELOQ to process the applicable booking and
+                post-service charges using the payment method authorized during checkout. The customer is responsible for
+                ensuring that the payment method is valid and has sufficient available funds.
             </p>
         </section>
 
-        <section id="eligibility">
-            <h2>3. Eligibility and accounts</h2>
-            <ul>
-                <li>
-                    You must be at least 18 years old and able to enter into a binding contract. We ask for your date
-                    of birth when you create an account to confirm this.
-                </li>
-                <li>
-                    The information you give us (name, phone, email, addresses) must be accurate and kept up to date, so
-                    our crew can reach you.
-                </li>
-                <li>
-                    You are responsible for keeping your password confidential and for activity under your account.
-                    Tell us immediately at <a href={`mailto:${COMPANY.supportEmail}`}>{COMPANY.supportEmail}</a> if you
-                    suspect unauthorized use.
-                </li>
-            </ul>
-        </section>
-
-        <section id="bookings">
-            <h2>4. Bookings</h2>
+        <section id="inventory">
+            <h2>3. Inventory &amp; Customer Responsibilities</h2>
             <p>
-                A booking is confirmed when you receive a booking confirmation with an order number. Bookings are
-                scheduled in advance, from the next day onward, for the one-hour arrival window you select. Same-day
-                bookings are not available through the app; please call us for urgent requests. We may decline or cancel a booking if no suitable crew or
-                vehicle is available, if the addresses are outside our service area, or if the job does not match what
-                was described. In that case we will refund any amount you paid for that booking.
+                The customer must provide complete and accurate information about all items to be moved, including item
+                descriptions, quantities, approximate dimensions or sizes, pickup and delivery addresses, floor levels,
+                stairs, elevators, carrying distances, parking arrangements, and any special access requirements.
+            </p>
+            <p>
+                The customer must disclose any changes to the inventory, addresses, service requirements, or access
+                conditions before the service begins. Additional items, inaccurate or incomplete information, or changes
+                to the reservation may require a different crew or vehicle, additional time, a revised service
+                arrangement, or additional charges. Any material change will be communicated to the customer before
+                proceeding whenever reasonably possible.
+            </p>
+            <p>
+                The customer must ensure that the items are ready for service at the scheduled time, unless packing or
+                preparation services have been arranged. Personal belongings should be packed securely, and loose or
+                fragile contents should be properly protected. RELOQ is not responsible for damage resulting from
+                inadequate customer packing or from items left unsecured inside furniture, containers, or boxes.
             </p>
         </section>
 
-        <section id="pricing">
-            <h2>5. Pricing and payment</h2>
-            <ul>
-                <li>
-                    The price shown at booking is calculated from the vehicle you choose, the route distance and the
-                    estimated driving time, and is the price for the items you described.
-                </li>
-                <li>
-                    If the job differs materially from your booking (for example significantly more or larger items,
-                    extra stops, long carries, stairs without elevator access that were not mentioned, or waiting time
-                    caused by you), the crew will explain the additional charge before continuing. You may accept it or
-                    cancel the remaining work, subject to section 6.
-                </li>
-                <li>
-                    Where online payment is offered, you pay by card through Stripe when you book. Otherwise, payment is
-                    due when the job is completed. Prices are shown in US dollars and include applicable taxes unless
-                    stated otherwise.
-                </li>
-                <li>
-                    Labor is billed after the job for the actual time worked. You can pay it in cash or by check, with a new
-                    card, or with the card you used at booking: by booking online you authorize RELOQ to save that card
-                    securely with Stripe and to charge it for the final labor amount if you choose this option at the end of
-                    the job. RELOQ never sees or stores your full card number.
-                </li>
-                <li>Tips for the crew are optional.</li>
-            </ul>
+        <section id="specialty-items">
+            <h2>4. Specialty &amp; Heavy Items</h2>
+            <p>
+                Pianos, gun safes, appliances, exercise equipment, unusually bulky or fragile items, and any individual
+                item weighing more than 200 pounds must be disclosed at the time of booking and approved by a RELOQ
+                representative.
+            </p>
+            <p>
+                These items may require additional personnel, equipment, preparation, or special handling arrangements.
+                RELOQ may decline to transport an item that was not disclosed, was inaccurately described, or cannot be
+                handled safely with the crew, vehicle, and equipment assigned to the reservation. Where safe and
+                practical, RELOQ may continue with the remaining approved items.
+            </p>
+        </section>
+
+        <section id="protection">
+            <h2>5. Furniture Protection, Packing &amp; Handling</h2>
+            <p>
+                Standard furniture protection materials, including moving blankets, stretch wrap, moving tape, and
+                mattress covers, are provided as part of the standard service where appropriate. Regular furniture
+                disassembly and reassembly are included when reasonably necessary for the move and when the item can be
+                safely handled.
+            </p>
+            <p>
+                Packing of household goods, custom crating, specialty protection, or services requiring additional
+                materials, equipment, or arrangements are not included unless specifically selected or confirmed with
+                RELOQ.
+            </p>
+            <p>
+                Customers are responsible for removing or securing personal belongings, valuables, cash, jewelry,
+                medications, important documents, and fragile contents before furniture is handled. RELOQ may decline to
+                disassemble or move an item if its condition, construction, or contents create an unreasonable risk of
+                damage or injury.
+            </p>
+        </section>
+
+        <section id="access">
+            <h2>6. Access, Parking &amp; Property Conditions</h2>
+            <p>
+                The customer is responsible for arranging lawful and suitable parking and ensuring that RELOQ personnel
+                have timely access to the pickup and delivery locations, including any required building permissions,
+                loading dock reservations, elevator reservations, certificates of insurance, or access codes.
+            </p>
+            <p>
+                Any parking fees, permits, building charges, or third-party fees are the customer’s responsibility unless
+                otherwise agreed in writing. The customer must advise RELOQ in advance of restricted access, narrow
+                hallways, low-clearance areas, long carries, stairs, elevator limitations, or other conditions that may
+                affect the service.
+            </p>
+            <p>
+                Delays caused by unavailable parking, restricted access, building rules, customer readiness, or other
+                conditions outside RELOQ’s control may extend the service time and may affect the final charges where
+                time-based billing applies.
+            </p>
+        </section>
+
+        <section id="safety">
+            <h2>7. Safety &amp; Right to Refuse or Stop Service</h2>
+            <p>
+                RELOQ may refuse to handle an item or may pause, stop, or cancel all or part of a service if, in its
+                reasonable judgment, the work presents an unsafe condition or cannot be completed safely. This includes
+                unsafe property conditions, inaccessible routes, unsuitable items, hazardous materials, aggressive
+                behavior, uncontrolled pets, or other circumstances that may endanger people or property.
+            </p>
+            <p>
+                If a service is stopped or canceled for safety reasons, prepaid charges will be handled in accordance
+                with the applicable booking terms displayed in the app. Charges for services already performed and any
+                non-refundable charges identified during checkout may remain payable. Any eligible unused prepaid amount
+                will be refunded.
+            </p>
         </section>
 
         <section id="cancellations">
-            <h2>6. Changes and cancellations</h2>
-            <ul>
-                <li>
-                    You can cancel a scheduled booking free of charge up to {COMPANY.freeCancellationHours} hours before
-                    the start of your arrival window.
-                </li>
-                <li>
-                    Cancellations made later than that, or after a crew has been dispatched, may be charged{' '}
-                    {COMPANY.lateCancellationFeePercent}% of the booking price to cover the crew’s time.
-                </li>
-                <li>
-                    If the crew arrives and cannot start because you or your items are not available, or access is not
-                    possible, the booking may be treated as a late cancellation.
-                </li>
-                <li>
-                    To change or cancel a booking, contact us at{' '}
-                    <a href={`mailto:${COMPANY.supportEmail}`}>{COMPANY.supportEmail}</a> with your order number.
-                </li>
-            </ul>
-        </section>
-
-        <section id="your-responsibilities">
-            <h2>7. Your responsibilities</h2>
-            <ul>
-                <li>Describe your items accurately, including anything unusually heavy, large or fragile.</li>
-                <li>
-                    Make sure you, or someone you authorize, are present at pickup and drop-off, and that parking,
-                    elevators and building permissions are arranged where needed.
-                </li>
-                <li>
-                    Pack and prepare your items: boxes closed, drawers emptied or secured, appliances disconnected and
-                    drained, and furniture that must be disassembled pointed out in advance.
-                </li>
-                <li>You must have the right to move the items you book us to move.</li>
-            </ul>
+            <h2>8. Cancellations &amp; Rescheduling</h2>
+            <p>
+                Cancellation requests must be submitted through the RELOQ Express app or communicated directly to RELOQ.
+                The cancellation policy and any applicable cancellation charges depend on how far in advance the request
+                is received and are presented during the booking process. Any eligible refund will be processed to the
+                original payment method, subject to the payment provider’s processing time.
+            </p>
+            <p>
+                Rescheduling requests are subject to availability and RELOQ’s approval. Changes to the service date,
+                time, addresses, inventory, crew, vehicle, or other reservation details may affect availability and
+                charges. Any revised service details or charges will be communicated before the change is confirmed.
+            </p>
+            <p>
+                Failure to provide access, failure to be present or reachable when required, or failure to have the items
+                ready may be treated as a customer-requested cancellation or delay, as applicable under the booking
+                terms.
+            </p>
         </section>
 
         <section id="prohibited-items">
-            <h2>8. Items we cannot move</h2>
-            <p>Our crews will not transport:</p>
-            <ul>
-                <li>hazardous materials, such as fuel, gas cylinders, explosives, chemicals or flammable items;</li>
-                <li>weapons, ammunition, illegal goods or anything you are not legally allowed to possess;</li>
-                <li>live animals or plants that require special handling;</li>
-                <li>
-                    cash, jewelry, important documents, and other items of exceptional value: please keep these with
-                    you;
-                </li>
-                <li>perishable food that requires refrigeration during transport.</li>
-            </ul>
-            <p>The crew may refuse any item they reasonably believe is unsafe to move.</p>
+            <h2>9. Prohibited &amp; Restricted Items</h2>
+            <p>
+                Unless RELOQ has expressly agreed in advance, customers must not include hazardous, illegal, explosive,
+                flammable, corrosive, perishable, or otherwise unsafe materials in a shipment. This includes fuel, propane
+                cylinders, chemicals, paint, firearms or ammunition, and other regulated or dangerous goods.
+            </p>
+            <p>
+                Customers must identify any item that may require special authorization, handling, or transportation
+                arrangements. RELOQ may refuse any item that is prohibited by law, presents a safety risk, or is outside
+                the scope of the selected service.
+            </p>
         </section>
 
-        <section id="damage">
-            <h2>9. Liability for your belongings and claims</h2>
+        <section id="claims">
+            <h2>10. Claims, Existing Damage &amp; Customer Property</h2>
             <p>
-                Our liability for loss of or damage to your belongings depends on the valuation coverage that applies
-                to your move:
-            </p>
-            <ul>
-                <li>
-                    <strong>Moves within Massachusetts</strong> are covered under the valuation options in our tariff
-                    on file with the Massachusetts Department of Public Utilities, which we will provide on request.
-                </li>
-                <li>
-                    <strong>Moves between states</strong> are covered under federal rules. Unless you waive it in writing,
-                    your move is carried with <strong>Full Value Protection</strong>, under which we repair, replace or
-                    pay the current market value of lost or damaged items. You may instead choose{' '}
-                    <strong>Released Value</strong> at no extra charge, which limits our liability to 60 cents per pound
-                    per article. Items worth more than $100 per pound must be declared in writing before the move.
-                </li>
-            </ul>
-            <p>
-                Please check your items at delivery and note any visible damage to the crew before they leave. Then
-                send a written claim to <a href={`mailto:${COMPANY.supportEmail}`}>{COMPANY.supportEmail}</a> with your
-                order number, a description and photos. For interstate moves, written claims must be filed within 9
-                months of delivery. We will acknowledge and resolve claims within the time limits set by law.
+                The customer should identify and document any pre-existing damage or unusual condition before the crew
+                handles an item. The customer or an authorized adult representative should be available to review the
+                service and note any visible concerns as soon as reasonably possible after completion.
             </p>
             <p>
-                We are not responsible for loss or damage caused by items you packed yourself (unless the damage results
-                from our handling), by the internal workings of appliances or electronics, for items listed in section
-                8, or for damage that existed before the move.
+                Any claim relating to loss or damage should be reported to RELOQ promptly, with a description of the item
+                and issue and supporting photographs or other relevant information. All claims are subject to the
+                applicable service agreement, valuation or protection selection, and governing law. Nothing in these
+                Terms &amp; Conditions is intended to waive rights that cannot legally be waived.
+            </p>
+        </section>
+
+        <section id="agreement">
+            <h2>11. Customer Agreement &amp; Contact</h2>
+            <p>
+                By completing a reservation, the customer confirms that the information provided is accurate, has
+                reviewed the selected service and the charges presented in the app, and agrees to these Terms &amp;
+                Conditions. The customer also authorizes RELOQ to collect applicable charges in accordance with the
+                booking details and payment authorization.
             </p>
             <p>
-                Before an interstate move, please read the FMCSA publications{' '}
-                <a href={COMPANY.fmcsaRightsAndResponsibilities} target="_blank" rel="noopener noreferrer">
-                    Your Rights and Responsibilities When You Move
-                </a>{' '}
-                and{' '}
-                <a href={COMPANY.fmcsaReadyToMove} target="_blank" rel="noopener noreferrer">
-                    Ready to Move?
+                If any provision of these Terms &amp; Conditions is found unenforceable, the remaining provisions will
+                continue to apply to the extent permitted by law. RELOQ may update these Terms &amp; Conditions from time
+                to time; the version presented to the customer during booking will apply to that reservation unless
+                otherwise required by law.
+            </p>
+            <p>
+                For questions or assistance regarding a reservation, please contact RELOQ Moving Services through the
+                contact information provided in the app or at{' '}
+                <a href="https://reloqmove.com" target="_blank" rel="noopener noreferrer">
+                    reloqmove.com
                 </a>
-                .
-            </p>
-        </section>
-
-        <section id="liability">
-            <h2>10. Limitation of liability</h2>
-            <p>
-                Except for our liability for your belongings described in section 9, and to the extent permitted by law,
-                we are not liable for indirect or consequential losses, such as lost profits or missed appointments, and
-                our total liability for any other claim relating to a booking is limited to the amount you paid for that
-                booking. Nothing in these Terms limits liability that cannot be limited by law, including liability for
-                death or personal injury caused by negligence, for fraud, or your rights as a consumer.
-            </p>
-        </section>
-
-        <section id="indemnity">
-            <h2>11. Indemnity</h2>
-            <p>
-                You agree to compensate us for losses and reasonable costs we incur because you broke these Terms, for
-                example by booking us to move items you did not have the right to move or prohibited items you did not
-                disclose.
-            </p>
-        </section>
-
-        <section id="acceptable-use">
-            <h2>12. Acceptable use of the website</h2>
-            <p>
-                Do not misuse the website: no false bookings, no attempts to access other customers’ data or our
-                systems without authorization, no interference with the service, and no automated scraping or abuse.
-            </p>
-        </section>
-
-        <section id="ip">
-            <h2>13. Intellectual property</h2>
-            <p>
-                The RELOQ name, logo, website and its content belong to us or our licensors. You may use the website
-                only to book and manage your moves. Map data © OpenStreetMap contributors.
-            </p>
-        </section>
-
-        <section id="termination">
-            <h2>14. Suspension and termination</h2>
-            <p>
-                You can stop using the service and ask us to close your account at any time. We may suspend or close
-                accounts that break these Terms, are used fraudulently, or behave abusively toward our crews.
-            </p>
-        </section>
-
-        <section id="law">
-            <h2>15. Governing law and disputes</h2>
-            <p>
-                These Terms are governed by the laws of <Field value={COMPANY.governingLaw} label="Governing law" />.
-                Please contact us first so we can try to resolve any issue informally. If you are a consumer, you also
-                keep any mandatory protections and rights to bring proceedings provided by the law of the place where
-                you live.
-            </p>
-        </section>
-
-        <section id="changes">
-            <h2>16. Changes to these terms</h2>
-            <p>
-                We may update these Terms from time to time. The version in effect when you make a booking applies to
-                that booking. We will post changes on this page with a new effective date.
-            </p>
-        </section>
-
-        <section id="contact">
-            <h2>17. Contact us</h2>
-            <p>
-                <CompanyName />
-                <br />
-                <Field value={COMPANY.address} label="Registered address" />
-                <br />
-                Phone: <a href={`tel:${COMPANY.phone.replace(/\D/g, '')}`}>{COMPANY.phone}</a>
-                <br />
-                <a href={`mailto:${COMPANY.supportEmail}`}>{COMPANY.supportEmail}</a>
+                . See also our <Link to="/privacy">Privacy Policy</Link>.
             </p>
         </section>
     </LegalLayout>

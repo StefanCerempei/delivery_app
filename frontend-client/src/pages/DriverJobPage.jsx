@@ -90,7 +90,7 @@ const SignatureSheet = ({ action, job, busy, error, onSubmit, onCancel }) => {
                         <span>
                             I have read and agree to the{' '}
                             <a href="/terms" target="_blank" rel="noopener noreferrer">
-                                RELOQ Terms of Service
+                                RELOQ Terms &amp; Conditions
                             </a>{' '}
                             and authorize the crew to start the job.
                         </span>

@@ -10,7 +10,7 @@ export const Field = ({ value, label }) =>
 
 export const CompanyName = () => <Field value={COMPANY.legalName} label="Company legal name" />;
 
-const LegalLayout = ({ title, sections, children, showDate = true }) => {
+const LegalLayout = ({ title, sections, children, showDate = true, effectiveDate = COMPANY.effectiveDate }) => {
     useEffect(() => {
         document.title = `${title} — ${COMPANY.brand}`;
         window.scrollTo(0, 0);
@@ -30,7 +30,7 @@ const LegalLayout = ({ title, sections, children, showDate = true }) => {
             <main className="legal-main">
                 <div className="legal-title-block">
                     <h1>{title}</h1>
-                    {showDate && <p className="legal-meta">Effective date: {COMPANY.effectiveDate}</p>}
+                    {showDate && <p className="legal-meta">Effective date: {effectiveDate}</p>}
                 </div>
 
                 {sections?.length > 0 && (
@@ -61,7 +61,7 @@ const LegalLayout = ({ title, sections, children, showDate = true }) => {
                     <a href={COMPANY.instagram} target="_blank" rel="noopener noreferrer">
                         Instagram {COMPANY.instagramHandle}
                     </a>
-                    <Link to="/terms">Terms of Service</Link>
+                    <Link to="/terms">Terms &amp; Conditions</Link>
                     <Link to="/privacy">Privacy Policy</Link>
                     <a href={COMPANY.fmcsaRightsAndResponsibilities} target="_blank" rel="noopener noreferrer">
                         Your Rights &amp; Responsibilities

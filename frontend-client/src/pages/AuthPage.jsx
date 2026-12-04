@@ -212,7 +212,7 @@ const AuthPage = ({ mode }) => {
                     {isSignup && (
                         <p className="auth-fineprint legal-inline-links">
                             By creating an account you agree to RELOQ’s{' '}
-                            <Link to="/terms" target="_blank" rel="noopener">Terms of Service</Link> and{' '}
+                            <Link to="/terms" target="_blank" rel="noopener">Terms &amp; Conditions</Link> and{' '}
                             <Link to="/privacy" target="_blank" rel="noopener">Privacy Policy</Link>.
                         </p>
                     )}

@@ -143,7 +143,7 @@ const PrivacyPolicy = () => (
                 </li>
                 <li>
                     <strong>Authorities and advisers</strong> where required by law, to enforce our{' '}
-                    <Link to="/terms">Terms of Service</Link> or to protect the rights and safety of our customers,
+                    <Link to="/terms">Terms &amp; Conditions</Link> or to protect the rights and safety of our customers,
                     crews or the public.
                 </li>
                 <li>

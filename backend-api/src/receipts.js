@@ -31,9 +31,8 @@ const TERMS = [
     'Pricing: the booking price (reservation fee for driving time to and from our Dedham base, a service fee and transportation per mile from pickup to destination) is paid at booking. Labor is billed after the job is completed.',
     'Labor is calculated from the actual time between crew arrival at the pickup and completion of the job at the destination, rounded up to the next 5-minute increment, at the per-minute labor rate of the booked service. Waiting time and access delays during this period are included; crew breaks are not billed.',
     'The customer must disclose stairs, elevators, long carries, heavy, fragile or high-value items and access restrictions. Undisclosed conditions may increase labor time.',
-    'Free cancellation up to 24 hours before the arrival window. Later cancellations or no-shows may be charged a cancellation fee as described in the Terms of Service.',
-    'Liability for loss or damage is limited as described in the Terms of Service; claims must be reported promptly with photos.',
-    'These terms are governed by the laws of the Commonwealth of Massachusetts.'
+    'Free cancellation within 24 hours of booking. Other cancellation and rescheduling terms are as presented during booking (Terms & Conditions, section 8).',
+    'Pre-existing damage should be documented before handling; claims for loss or damage must be reported promptly with photos (Terms & Conditions, section 10).',
 ];
 
 const TZ = 'America/New_York';
@@ -213,7 +212,7 @@ export function buildReceiptPdf(d) {
         doc.moveDown(0.25);
     }
     doc.fillColor(GRAY).fontSize(8.5).text(
-        `Full Terms of Service: https://${'app.' + COMPANY.web}/terms · Terms version ${d.termsVersion || '—'}${
+        `Full Terms & Conditions: https://${'app.' + COMPANY.web}/terms · Terms version ${d.termsVersion || '—'}${
             d.termsAcceptedAt ? ` · accepted online at booking on ${fmtDateTime(d.termsAcceptedAt)}` : ''
         }`,
         48,
@@ -250,7 +249,7 @@ export function buildReceiptPdf(d) {
         doc.x = 48;
     };
     const st = d.signatures.start;
-    sigBlock('1. Terms & conditions', st, d.images.start, st ? 'Customer checked “I have read and agree to the RELOQ Terms of Service” and signed before the labor timer started.' : null);
+    sigBlock('1. Terms & conditions', st, d.images.start, st ? 'Customer checked “I have read and agree to the RELOQ Terms & Conditions” and signed before the labor timer started.' : null);
     sigBlock('2. Start of job (labor timer started)', st, d.images.start, st ? `Labor started: ${fmtDateTime(o.timeline?.arrivedAt)}` : null);
     sigBlock('3. End of job (labor timer stopped)', d.signatures.end, d.images.end, d.signatures.end ? `Labor stopped: ${fmtDateTime(o.timeline?.completedAt)}` : null);
 
