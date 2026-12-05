@@ -366,7 +366,7 @@ const NOT_FOUND = {
 const DEFAULT_SHARE = {
     title: 'RELOQ Express — Book Professional Movers Online',
     description: 'Choose your service, pick a date & time and book your crew & vehicle online with RELOQ Moving Services.',
-    imageAlt: 'RELOQ Express — Book professional movers online: choose your service, pick a date & time, book your crew & vehicle.'
+    imageAlt: 'Moving in Massachusetts? Book it online with RELOQ — upfront price before you book, 5.0 stars from 352 Google reviews.'
 };
 
 /**
@@ -390,13 +390,13 @@ export function renderHtml(template, { base, path, kind }) {
         head.push(`<meta property="og:description" content="${esc(DEFAULT_SHARE.description)}" />`);
         head.push(`<meta property="og:type" content="website" />`);
     }
-    head.push(`<meta property="og:image" content="${esc(`${base}/og-image.jpg`)}" />`);
+    head.push(`<meta property="og:image" content="${esc(`${base}/og-image.jpg?v=3`)}" />`);
     head.push('<meta property="og:image:type" content="image/jpeg" />');
-    head.push('<meta property="og:image:width" content="1280" />');
-    head.push('<meta property="og:image:height" content="720" />');
+    head.push('<meta property="og:image:width" content="1200" />');
+    head.push('<meta property="og:image:height" content="630" />');
     head.push(`<meta property="og:image:alt" content="${esc(DEFAULT_SHARE.imageAlt)}" />`);
     head.push('<meta name="twitter:card" content="summary_large_image" />');
-    head.push(`<meta name="twitter:image" content="${esc(`${base}/og-image.jpg`)}" />`);
+    head.push(`<meta name="twitter:image" content="${esc(`${base}/og-image.jpg?v=3`)}" />`);
     if (canonical) {
         head.push(`<link rel="canonical" href="${esc(canonical)}" />`);
         head.push(`<meta property="og:url" content="${esc(canonical)}" />`);
