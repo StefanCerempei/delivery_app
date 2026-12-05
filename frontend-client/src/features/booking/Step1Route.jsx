@@ -6,6 +6,7 @@ import AddressInput from '../../components/AddressInput';
 import LocationDetails, { detailsComplete } from '../../components/LocationDetails';
 import { startManualPin, confirmPin } from '../../utils/pinLocation';
 import GoogleRating from '../../components/GoogleRating';
+import TrustBadges from '../../components/TrustBadges';
 import { inServiceArea, SERVICE_AREA_LABEL } from '../../data/serviceArea';
 import Button from '../../components/Button';
 import MissingList from '../../components/MissingList';
@@ -201,6 +202,7 @@ const Step1Route = () => {
                 </div>
             )}
 
+            <TrustBadges />
             {tried && !isReady && <MissingList items={missing} />}
             <div className="step-footer">
                 <Button onClick={handleContinue} disabled={anyOutside}>

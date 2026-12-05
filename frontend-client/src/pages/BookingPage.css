@@ -2738,3 +2738,20 @@ html, body { overscroll-behavior-y: none; }
 .missing-list strong { display: block; margin-bottom: 4px; color: #fca5a5; }
 .missing-list ul { margin: 0; padding-left: 18px; }
 .missing-list li { margin: 2px 0; }
+
+/* ===== Insignele firmei (pasul 1, sub adrese) ===== */
+.trust-badges {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    align-items: center;
+    gap: 14px 22px;
+    margin: 20px 0 16px;
+    padding: 14px 20px;
+    background: #fff;
+    border-radius: var(--r-md, 12px);
+}
+.trust-badges img { width: 100%; height: 64px; object-fit: contain; }
+@media (max-width: 480px) {
+    .trust-badges { gap: 10px 14px; padding: 12px 14px; }
+    .trust-badges img { height: 46px; }
+}
