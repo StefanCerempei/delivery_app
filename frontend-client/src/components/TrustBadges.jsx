@@ -1,8 +1,9 @@
 import React from 'react';
 
-// Insignele firmei (asociații, acreditări, premii), afișate sub adrese la primul pas
+// Insignele firmei (asociații, acreditări, premii), afișate sub adrese la primul pas.
+// Al treilea câmp (opțional): linkul spre profilul / certificatul oficial.
 const BADGES = [
-    ['best-of-2026', 'Best of 2026 — BusinessRate award winner'],
+    ['best-of-2026', 'Best of 2026 — BusinessRate award winner', 'https://businessrate.com/report/5519825?geocatSerial=1437494903'],
     ['bbb', 'Better Business Bureau'],
     ['moving-authority', 'Moving Authority Association'],
     ['amsa-promover', 'American Moving & Storage Association — Certified ProMover'],
@@ -12,9 +13,16 @@ const BADGES = [
 
 const TrustBadges = () => (
     <div className="trust-badges" aria-label="Accreditations and awards">
-        {BADGES.map(([file, alt]) => (
-            <img key={file} src={`/badges/${file}.webp?v=2`} alt={alt} title={alt} loading="lazy" decoding="async" />
-        ))}
+        {BADGES.map(([file, alt, href]) => {
+            const img = <img src={`/badges/${file}.webp?v=2`} alt={alt} title={alt} loading="lazy" decoding="async" />;
+            return href ? (
+                <a key={file} href={href} target="_blank" rel="noopener noreferrer" className="trust-badge-link">
+                    {img}
+                </a>
+            ) : (
+                <React.Fragment key={file}>{img}</React.Fragment>
+            );
+        })}
     </div>
 );
 

@@ -2754,3 +2754,6 @@ html, body { overscroll-behavior-y: none; }
     .trust-badges { gap: 10px 14px; padding: 12px 14px; }
     .trust-badges img { height: 36px; }
 }
+
+.trust-badge-link { display: block; transition: transform 0.15s ease; }
+.trust-badge-link:hover { transform: scale(1.06); }
