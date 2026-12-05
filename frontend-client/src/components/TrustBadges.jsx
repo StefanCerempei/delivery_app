@@ -13,7 +13,7 @@ const BADGES = [
 const TrustBadges = () => (
     <div className="trust-badges" aria-label="Accreditations and awards">
         {BADGES.map(([file, alt]) => (
-            <img key={file} src={`/badges/${file}.webp`} alt={alt} title={alt} loading="lazy" decoding="async" />
+            <img key={file} src={`/badges/${file}.webp?v=2`} alt={alt} title={alt} loading="lazy" decoding="async" />
         ))}
     </div>
 );
