@@ -4,10 +4,10 @@ import React from 'react';
 // Al treilea câmp (opțional): linkul spre profilul / certificatul oficial.
 const BADGES = [
     ['best-of-2026', 'Best of 2026 — BusinessRate award winner', 'https://businessrate.com/report/5519825?geocatSerial=1437494903'],
-    ['bbb', 'Better Business Bureau'],
-    ['moving-authority', 'Moving Authority Association'],
+    ['bbb', 'Better Business Bureau — A+ accredited business', 'https://www.bbb.org/us/ma/ashland/profile/movers/reloq-moving-services-0021-562329'],
+    ['moving-authority', 'Moving Authority', 'https://www.movingauthority.com/best-movers/Massachusetts/Ashland/reloq-moving-services/'],
     ['amsa-promover', 'American Moving & Storage Association — Certified ProMover'],
-    ['massachusetts-movers', 'Massachusetts Movers Association'],
+    ['massachusetts-movers', 'Massachusetts Movers Association — member', 'https://www.massmovers.org/united-states/ashland/movers/reloq-moving-services'],
     ['promove', 'ProMove Business Rate — 5 stars']
 ];
 
