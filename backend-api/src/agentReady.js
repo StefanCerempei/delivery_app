@@ -84,8 +84,9 @@ function pages() {
     ];
     return {
         '/': {
-            title: 'Book Movers in Massachusetts — RELOQ Moving Services',
-            description: 'Book licensed movers online in Massachusetts, from Worcester east. Courier, van or moving truck with 1–3 movers and upfront transport pricing.',
+            title: 'Book Movers in Massachusetts Online — RELOQ Moving Services',
+            description:
+                'Book licensed Massachusetts movers online in minutes: instant upfront price, a 2-hour arrival window you choose and secure payment. 5.0★ on Google, BBB A+.',
             h1: 'Book movers and delivery online in Massachusetts',
             type: 'WebPage',
             sections: [
