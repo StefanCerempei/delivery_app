@@ -121,6 +121,18 @@ export const createOrderSchema = z.object({
 });
 
 /** Cod de discount creat de dispecer: litere, cifre, - și _; procent 1–100. */
+// Perioada codului: ambele goale = până îl oprești manual
+const optDate = z
+    .union([z.string().trim().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a valid date.'), z.literal(''), z.null()])
+    .optional()
+    .transform((v) => v || null);
+const discountPeriodShape = { startsOn: optDate, endsOn: optDate };
+function checkPeriod(d, ctx) {
+    if (d.startsOn && d.endsOn && d.endsOn < d.startsOn) {
+        ctx.addIssue({ code: 'custom', path: ['endsOn'], message: 'The end date must be on or after the start date.' });
+    }
+}
+
 export const discountCodeSchema = z.object({
     code: z
         .string()
@@ -128,8 +140,11 @@ export const discountCodeSchema = z.object({
         .transform((s) => s.toUpperCase().replace(/\s+/g, ''))
         .pipe(z.string().regex(/^[A-Z0-9_-]{3,40}$/, 'Use 3–40 letters, digits, - or _.')),
     percent: z.coerce.number().int().min(1, 'Percent must be 1–100.').max(100, 'Percent must be 1–100.').default(10),
-    note: z.string().trim().max(200).optional().default('')
-});
+    note: z.string().trim().max(200).optional().default(''),
+    ...discountPeriodShape
+}).superRefine(checkPeriod);
+
+export const discountPeriodSchema = z.object(discountPeriodShape).superRefine(checkPeriod);
 
 /** Editarea unei comenzi din dispecerat: doar câmpurile trimise se schimbă. */
 export const adminOrderUpdateSchema = z.object({

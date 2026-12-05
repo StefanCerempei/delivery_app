@@ -1,12 +1,12 @@
 import { Router } from 'express';
 import { pool } from '../db.js';
 import { requireAdmin, requireOwner } from '../auth.js';
-import { statusSchema, driverSchema, assignDriverSchema, adminOrderUpdateSchema, discountCodeSchema, adminCreateOrderSchema, parseBody } from '../validation.js';
+import { statusSchema, driverSchema, assignDriverSchema, adminOrderUpdateSchema, discountCodeSchema, discountPeriodSchema, adminCreateOrderSchema, parseBody } from '../validation.js';
 import crypto from 'node:crypto';
 import { insertOrderRow, newOrderCode } from '../orders.js';
 import { priceFor as priceForVehicle, MAX_DISTANCE_MILES } from '../pricing.js';
 import { withSlot } from '../slots.js';
-import { checkDiscount, discountCents } from '../discounts.js';
+import { activeDiscount, checkDiscount, discountCents } from '../discounts.js';
 import { createPaymentLink } from '../paymentLinks.js';
 import { stripe } from '../stripe.js';
 import { notifyPaymentLink } from '../emails.js';
@@ -1157,7 +1157,7 @@ router.post('/leads/:code/dismiss', async (req, res) => {
 router.patch('/leads/settings', requireOwner, async (req, res) => {
     const code = req.body?.discountCode;
     if (code) {
-        const [[d]] = await pool.query('SELECT code FROM discount_codes WHERE code = ? AND active = 1', [String(code).trim().toUpperCase()]);
+        const d = await activeDiscount(code);
         if (!d) return res.status(400).json({ error: 'That discount code doesn’t exist or is turned off. Create it on the Discounts page first.' });
     }
     res.json({ settings: await saveRecoverySettings({ auto: req.body?.auto, discountCode: code }) });
@@ -1279,7 +1279,13 @@ router.post('/discounts', requireOwner, async (req, res) => {
     const data = parseBody(discountCodeSchema, req, res);
     if (!data) return;
     try {
-        await pool.query('INSERT INTO discount_codes (code, percent, note) VALUES (?, ?, ?)', [data.code, data.percent, data.note || null]);
+        await pool.query('INSERT INTO discount_codes (code, percent, note, starts_on, ends_on) VALUES (?, ?, ?, ?, ?)', [
+            data.code,
+            data.percent,
+            data.note || null,
+            data.startsOn,
+            data.endsOn
+        ]);
     } catch (err) {
         if (err.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: 'This code already exists.' });
         throw err;
@@ -1287,11 +1293,21 @@ router.post('/discounts', requireOwner, async (req, res) => {
     res.status(201).json({ discounts: await listDiscounts() });
 });
 
-/** Pornește / oprește un cod (codurile folosite nu se șterg, ca să rămână istoricul). */
+/**
+ * Pornește / oprește un cod (codurile folosite nu se șterg, ca să rămână istoricul)
+ * sau îi schimbă perioada ({ startsOn, endsOn }; ambele goale = până îl oprești).
+ */
 router.patch('/discounts/:id', requireOwner, async (req, res) => {
-    const active = req.body?.active;
-    if (typeof active !== 'boolean') return res.status(400).json({ error: 'Send active: true or false.' });
-    const [r] = await pool.query('UPDATE discount_codes SET active = ? WHERE id = ?', [active ? 1 : 0, req.params.id]);
+    let r;
+    if ('startsOn' in (req.body || {}) || 'endsOn' in (req.body || {})) {
+        const data = parseBody(discountPeriodSchema, req, res);
+        if (!data) return;
+        [r] = await pool.query('UPDATE discount_codes SET starts_on = ?, ends_on = ? WHERE id = ?', [data.startsOn, data.endsOn, req.params.id]);
+    } else {
+        const active = req.body?.active;
+        if (typeof active !== 'boolean') return res.status(400).json({ error: 'Send active: true or false.' });
+        [r] = await pool.query('UPDATE discount_codes SET active = ? WHERE id = ?', [active ? 1 : 0, req.params.id]);
+    }
     if (!r.affectedRows) return res.status(404).json({ error: 'Discount code not found.' });
     res.json({ discounts: await listDiscounts() });
 });

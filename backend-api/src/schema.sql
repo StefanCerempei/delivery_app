@@ -169,6 +169,8 @@ CREATE TABLE IF NOT EXISTS discount_codes (
     percent     TINYINT UNSIGNED NOT NULL DEFAULT 10,
     active      TINYINT(1)   NOT NULL DEFAULT 1,
     note        VARCHAR(200) NULL,
+    starts_on   CHAR(10)     NULL,
+    ends_on     CHAR(10)     NULL,
     created_at  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uq_discount_code (code)

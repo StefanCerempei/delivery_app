@@ -1,6 +1,7 @@
 // Rezervări neterminate („lead-uri”): clientul și-a făcut cont, a ales mutarea, a văzut prețul și a ajuns la plată,
 // dar nu a plătit. Dispecerul îi vede în pagina „Leads”, îi poate suna sau le trimite un email de recuperare
 // (manual sau automat, o singură dată, opțional cu un cod de discount).
+import { activeDiscount } from './discounts.js';
 import { pool } from './db.js';
 import { toOrderDto, ORDER_WITH_CUSTOMER_SQL } from './orders.js';
 import { getSetting, setSetting } from './settings.js';
@@ -65,8 +66,8 @@ export async function sendRecovery(code, { force = false } = {}) {
     const { discountCode } = await recoverySettings();
     let code10 = null;
     if (discountCode) {
-        const [[d]] = await pool.query('SELECT code, percent FROM discount_codes WHERE code = ? AND active = 1', [discountCode]);
-        if (d) code10 = { code: d.code, percent: Number(d.percent) };
+        const d = await activeDiscount(discountCode);
+        if (d) code10 = { code: d.code, percent: d.percent };
     }
     let sent = false;
     await waitForMail(

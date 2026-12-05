@@ -1206,3 +1206,15 @@ a.crm-ghost-btn { display: inline-flex; align-items: center; text-decoration: no
 .missing-box li { margin: 2px 0; }
 
 .crm-toolbar-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+
+/* Discount: perioada de valabilitate */
+.discount-period { display: flex; flex-direction: column; gap: 10px; margin: 6px 0 4px; }
+.discount-period-modes { display: flex; flex-wrap: wrap; gap: 18px; font-size: 14px; }
+.discount-period-modes label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.discount-period-dates { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; max-width: 520px; }
+.discount-period-edit { min-width: 260px; }
+.discount-period-edit .discount-period-modes { flex-direction: column; gap: 6px; }
+.discount-period-actions { display: flex; gap: 8px; margin-top: 8px; }
+.discount-period-btn { text-align: left; white-space: nowrap; color: var(--text); font-weight: 500; }
+.discount-status.scheduled { background: rgba(59, 130, 246, 0.15); color: #93c5fd; }
+.discount-status.expired { background: rgba(148, 163, 184, 0.15); color: #94a3b8; }

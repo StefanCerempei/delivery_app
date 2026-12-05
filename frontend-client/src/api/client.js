@@ -89,6 +89,7 @@ export const api = {
     adminResetPricing: () => request('/admin/pricing/reset', { method: 'POST' }),
     adminCreateDiscount: (payload) => request('/admin/discounts', { method: 'POST', body: payload }),
     adminToggleDiscount: (id, active) => request(`/admin/discounts/${id}`, { method: 'PATCH', body: { active } }),
+    adminDiscountPeriod: (id, startsOn, endsOn) => request(`/admin/discounts/${id}`, { method: 'PATCH', body: { startsOn, endsOn } }),
     confirmPayment: (code) => request(`/orders/${encodeURIComponent(code)}/confirm-payment`, { method: 'POST' }),
     paypalCreate: (code) => request(`/orders/${encodeURIComponent(code)}/paypal/create`, { method: 'POST' }),
     paypalCapture: (code, paypalOrderId) =>

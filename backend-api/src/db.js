@@ -90,6 +90,9 @@ export async function migrate() {
     await addColumnIfMissing('orders', 'route_source', 'VARCHAR(20) NULL AFTER duration_mins');
     // Acceptarea termenilor la rezervare (specificația 11.2): când și ce versiune
     await addColumnIfMissing('orders', 'terms_accepted_at', 'DATETIME NULL AFTER discount_cents');
+    // Perioada unui cod de discount (YYYY-MM-DD, fusul firmei, inclusiv); NULL = fără limită
+    await addColumnIfMissing('discount_codes', 'starts_on', 'CHAR(10) NULL AFTER note');
+    await addColumnIfMissing('discount_codes', 'ends_on', 'CHAR(10) NULL AFTER starts_on');
     await addColumnIfMissing('orders', 'terms_version', 'VARCHAR(20) NULL AFTER terms_accepted_at');
     // Comenzi create de dispecer (telefon): cine a creat-o și linkul de plată Stripe trimis clientului
     await addColumnIfMissing('orders', 'created_by', 'VARCHAR(120) NULL AFTER terms_version');
