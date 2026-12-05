@@ -231,6 +231,27 @@ const AdminCustomers = ({ search = '', onOpenOrder, onNewOrder, initialOpenId = 
         };
     }, [search, tag, reload]);
 
+    // Exportă lista afișată (cu filtrul de căutare / etichetă aplicat)
+    const exportCsv = () => {
+        const cols = ['Name', 'Email', 'Phone', 'Tags', 'Orders', 'Paid orders', 'Total spent ($)', 'Last move', 'Customer since'];
+        const cell = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const day = (iso) => (iso ? iso.slice(0, 10) : '');
+        const lines = [cols.join(',')];
+        for (const c of list || []) {
+            lines.push(
+                [c.fullName, c.email, c.phone, (c.tags || []).join('; '), c.orders, c.paidOrders, c.totalSpent.toFixed(2), day(c.lastMove), day(c.since)]
+                    .map(cell)
+                    .join(',')
+            );
+        }
+        const url = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8' }));
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `reloq-customers-${new Date().toISOString().slice(0, 10)}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+    };
+
     if (openId) {
         return (
             <CustomerProfile
@@ -257,6 +278,12 @@ const AdminCustomers = ({ search = '', onOpenOrder, onNewOrder, initialOpenId = 
                     ))}
                 </div>
             )}
+            <div className="crm-toolbar-row">
+                <span className="job-muted">{list ? `${list.length} customer${list.length === 1 ? '' : 's'}` : ''}</span>
+                <button className="crm-export" onClick={exportCsv} disabled={!list?.length}>
+                    ↓ Export CSV
+                </button>
+            </div>
             {error && <p className="form-inline-error">{error}</p>}
             <div className="admin-table-container">
                 <table className="admin-table">

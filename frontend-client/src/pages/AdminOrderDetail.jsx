@@ -170,8 +170,8 @@ const RefundsCard = ({ order, isOwner }) => {
     );
 };
 
-/** Semnăturile clientului (start / final) și chitanța oficială PDF. */
-const SignaturesAndReceipt = ({ order }) => {
+/** Semnăturile (client start / final, șofer) și chitanța oficială PDF (doar owner / developer). */
+const SignaturesAndReceipt = ({ order, isOwner }) => {
     const [sigs, setSigs] = useState(null);
     const [msg, setMsg] = useState('');
     const [busy, setBusy] = useState(false);
@@ -205,7 +205,8 @@ const SignaturesAndReceipt = ({ order }) => {
             <div className="sig-grid">
                 {[
                     ['start', 'Start of job + terms'],
-                    ['end', 'End of job']
+                    ['end', 'End of job'],
+                    ['driver', 'Driver']
                 ].map(([kind, label]) => {
                     const s = sigs?.[kind];
                     return (
@@ -226,12 +227,16 @@ const SignaturesAndReceipt = ({ order }) => {
                 })}
             </div>
             <div className="record-actions-row">
-                <a className="crm-primary-btn" href={receiptPdfUrl(order.id)} target="_blank" rel="noopener noreferrer">
-                    View receipt (PDF)
-                </a>
-                <a className="crm-ghost-btn" href={receiptPdfUrl(order.id, true)}>
-                    Download
-                </a>
+                {isOwner && (
+                    <>
+                        <a className="crm-primary-btn" href={receiptPdfUrl(order.id)} target="_blank" rel="noopener noreferrer">
+                            View receipt (PDF)
+                        </a>
+                        <a className="crm-ghost-btn" href={receiptPdfUrl(order.id, true)}>
+                            Download
+                        </a>
+                    </>
+                )}
                 {settled && (
                     <button className="crm-ghost-btn" disabled={busy} onClick={resend}>
                         {busy ? 'Sending…' : 'Email receipt again'}
@@ -786,7 +791,7 @@ const AdminOrderDetail = () => {
 
                 <RefundsCard order={order} isOwner={isOwner} />
 
-                <SignaturesAndReceipt order={order} />
+                <SignaturesAndReceipt order={order} isOwner={isOwner} />
 
                 <div className="admin-card">
                     <h3>Tasks for this order</h3>

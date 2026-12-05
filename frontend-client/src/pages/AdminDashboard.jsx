@@ -167,7 +167,7 @@ const AdminDashboard = () => {
     // Dispecerii nu văd tarifele, veniturile, codurile de discount și echipa (doar proprietarul)
     const isOwner = user?.staffRole !== 'dispatcher'; // owner sau developer
     const NAV = [
-        { id: 'overview', label: 'Overview', icon: '▚' },
+        { id: 'overview', label: 'Overview', icon: '▚', owner: true },
         { id: 'new_order', label: 'New order', icon: '+' },
         { id: 'tasks', label: 'Tasks', icon: '✓' },
         { id: 'schedule', label: 'Schedule', icon: '▦' },
@@ -176,10 +176,15 @@ const AdminDashboard = () => {
         { id: 'revenue', label: 'Revenue', icon: '$', owner: true },
         { id: 'pricing', label: 'Pricing', icon: '¤', owner: true },
         { id: 'discounts', label: 'Discounts', icon: '%', owner: true },
-        { id: 'customers', label: 'Customers', icon: '◎' },
+        { id: 'customers', label: 'Customers', icon: '◎', owner: true },
         { id: 'leads', label: 'Leads', icon: '↺' },
         { id: 'team', label: 'Team', icon: '☺', owner: true }
     ].filter((n) => isOwner || !n.owner);
+
+    // Dispecerul pornește din Schedule (nu are Overview / Customers)
+    useEffect(() => {
+        if (!NAV.some((n) => n.id === view)) setView('schedule');
+    }, [isOwner, view]); // eslint-disable-line react-hooks/exhaustive-deps
 
     const KPIS = [
         { label: 'Total orders', value: counts.all, tone: '' },
@@ -284,7 +289,7 @@ const AdminDashboard = () => {
                     {error && <p className="form-inline-error">{error}</p>}
 
                     {/* ---------- OVERVIEW ---------- */}
-                    {view === 'overview' && (
+                    {view === 'overview' && isOwner && (
                         <>
                             <div className="kpi-row">
                                 {KPIS.map((k) => (
@@ -333,9 +338,11 @@ const AdminDashboard = () => {
                                         </button>
                                     ))}
                                 </div>
-                                <button className="crm-export" onClick={exportCsv} disabled={filteredOrders.length === 0}>
-                                    ↓ Export CSV
-                                </button>
+                                {isOwner && (
+                                    <button className="crm-export" onClick={exportCsv} disabled={filteredOrders.length === 0}>
+                                        ↓ Export CSV
+                                    </button>
+                                )}
                             </div>
                             <OrdersTable orders={filteredOrders} loading={loading} onOpen={openOrder} full />
                         </>
@@ -378,15 +385,15 @@ const AdminDashboard = () => {
                     {view === 'leads' && (
                         <AdminLeads
                             isOwner={isOwner}
-                            onOpenCustomer={(cid) => {
+                            onOpenCustomer={isOwner ? (cid) => {
                                 selectView('customers');
                                 setOpenCustomerId(cid);
-                            }}
+                            } : null}
                         />
                     )}
 
                     {/* ---------- CUSTOMERS ---------- */}
-                    {view === 'customers' && (
+                    {view === 'customers' && isOwner && (
                         <AdminCustomers
                             key={openCustomerId || 'list'}
                             initialOpenId={openCustomerId}

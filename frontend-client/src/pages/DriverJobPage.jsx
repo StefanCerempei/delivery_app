@@ -67,12 +67,52 @@ const SignatureSheet = ({ action, job, busy, error, onSubmit, onCancel }) => {
     const [terms, setTerms] = useState(false);
     const [signed, setSigned] = useState(false);
     const ready = name.trim().length >= 2 && signed && (kind === 'end' || terms);
+    // La final: întâi clientul, apoi șoferul
+    const needsDriver = kind === 'end' && !job.signatures?.driver;
+    const [customerSig, setCustomerSig] = useState(null);
+    const driverPadRef = React.useRef(null);
+    const [driverSigned, setDriverSigned] = useState(false);
 
     const submit = () => {
         const signature = padRef.current?.toDataURL();
         if (!signature) return;
+        if (needsDriver) return setCustomerSig(signature);
         onSubmit({ signature, signerName: name.trim(), termsAccepted: kind === 'start' ? terms : undefined });
     };
+    const submitDriver = () => {
+        const driverSignature = driverPadRef.current?.toDataURL();
+        if (!driverSignature || !customerSig) return;
+        onSubmit({ signature: customerSig, signerName: name.trim(), driverSignature });
+    };
+
+    if (customerSig) {
+        return (
+            <div key="driver-sheet" className="job-card sig-sheet">
+                <span className="job-label">Driver — job completed</span>
+                <h2 className="sig-title">Driver signature</h2>
+                <div className="sig-terms">
+                    <p>
+                        ✓ Customer signed ({name.trim()}). Now hand the phone back to the driver: by signing, I confirm the job was completed
+                        and the labor timer can be stopped.
+                    </p>
+                </div>
+                <label className="sig-name">
+                    <span>Driver name</span>
+                    <input value={job.driver?.fullName || ''} readOnly />
+                </label>
+                <SignaturePad key="driver-pad" ref={driverPadRef} onChange={setDriverSigned} />
+                {error && <p className="job-error">{error}</p>}
+                <div className="job-action-row">
+                    <button className="job-btn primary" disabled={!driverSigned || busy} onClick={submitDriver}>
+                        {busy ? 'Saving…' : 'Sign & stop timer'}
+                    </button>
+                    <button className="job-btn" disabled={busy} onClick={() => setCustomerSig(null)}>
+                        Back
+                    </button>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div className="job-card sig-sheet">
@@ -108,11 +148,11 @@ const SignatureSheet = ({ action, job, busy, error, onSubmit, onCancel }) => {
                 <span>Customer name</span>
                 <input name="signerName" value={name} maxLength={120} autoComplete="name" onChange={(e) => setName(e.target.value)} />
             </label>
-            <SignaturePad ref={padRef} onChange={setSigned} />
+            <SignaturePad key="customer-pad" ref={padRef} onChange={setSigned} />
             {error && <p className="job-error">{error}</p>}
             <div className="job-action-row">
                 <button className="job-btn primary" disabled={!ready || busy} onClick={submit}>
-                    {busy ? 'Saving…' : kind === 'start' ? 'Sign & start timer' : 'Sign & stop timer'}
+                    {busy ? 'Saving…' : kind === 'start' ? 'Sign & start timer' : needsDriver ? 'Next: driver signature' : 'Sign & stop timer'}
                 </button>
                 <button className="job-btn" disabled={busy} onClick={onCancel}>
                     Cancel
@@ -539,6 +579,8 @@ const DriverJobPage = () => {
                         {job.signatures.start && `✍ Start signed by ${job.signatures.start.signerName} · ${fmtTime(job.signatures.start.signedAt)}`}
                         {job.signatures.start && job.signatures.end && <br />}
                         {job.signatures.end && `✍ End signed by ${job.signatures.end.signerName} · ${fmtTime(job.signatures.end.signedAt)}`}
+                        {job.signatures.driver && <br />}
+                        {job.signatures.driver && `✍ Driver signed: ${job.signatures.driver.signerName} · ${fmtTime(job.signatures.driver.signedAt)}`}
                     </p>
                 )}
                 {job.laborActual && (

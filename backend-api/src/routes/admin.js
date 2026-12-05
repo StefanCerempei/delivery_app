@@ -216,7 +216,7 @@ router.get('/orders/:code/signatures', async (req, res) => {
 
 /** GET /admin/orders/:code/signatures/:kind.png — imaginea semnăturii (start / end). */
 router.get('/orders/:code/signatures/:kind.png', async (req, res) => {
-    if (!['start', 'end'].includes(req.params.kind)) return res.status(404).end();
+    if (!['start', 'end', 'driver'].includes(req.params.kind)) return res.status(404).end();
     const id = await orderIdByCode(req.params.code);
     const img = id ? await signatureImage(id, req.params.kind) : null;
     if (!img) return res.status(404).end();
@@ -224,7 +224,7 @@ router.get('/orders/:code/signatures/:kind.png', async (req, res) => {
 });
 
 /** GET /admin/orders/:code/receipt.pdf — chitanța oficială (PDF), oricând; înainte de plata manoperei arată „not settled”. */
-router.get('/orders/:code/receipt.pdf', async (req, res) => {
+router.get('/orders/:code/receipt.pdf', requireOwner, async (req, res) => {
     const d = await receiptData(req.params.code);
     if (!d) return res.status(404).json({ error: 'Order not found.' });
     const pdf = await buildReceiptPdf(d);
@@ -950,7 +950,7 @@ const PAID_STATUSES = "('paid', 'confirmed', 'en_route', 'completed')";
 const tagsOf = (v) => String(v || '').split(',').map((t) => t.trim()).filter(Boolean);
 
 /** GET /admin/crm/customers?q=&tag= — clienții cu numărul de comenzi, sumele plătite și etichete. */
-router.get('/crm/customers', async (req, res) => {
+router.get('/crm/customers', requireOwner, async (req, res) => {
     const q = String(req.query.q || '').trim();
     const tag = String(req.query.tag || '').trim();
     const like = `%${q.replace(/[%_]/g, '')}%`;
@@ -996,7 +996,7 @@ router.get('/crm/customers', async (req, res) => {
 });
 
 /** GET /admin/crm/customers/:id — fișa clientului: date, note, etichete, comenzi, totaluri, adrese folosite. */
-router.get('/crm/customers/:id', async (req, res) => {
+router.get('/crm/customers/:id', requireOwner, async (req, res) => {
     const [[u]] = await pool.query("SELECT id, full_name, email, phone, crm_notes, crm_tags, created_at, email_verified_at FROM users WHERE id = ? AND role = 'customer'", [
         req.params.id
     ]);
@@ -1032,7 +1032,7 @@ router.get('/crm/customers/:id', async (req, res) => {
 });
 
 /** PATCH /admin/crm/customers/:id { notes?, tags? } */
-router.patch('/crm/customers/:id', async (req, res) => {
+router.patch('/crm/customers/:id', requireOwner, async (req, res) => {
     const sets = [];
     const params = [];
     if (req.body?.notes !== undefined) {

@@ -64,7 +64,7 @@ const toJobDto = (o) => ({
     laborChoicePending: Boolean(o.laborChoicePending),
     directionsUrl: directions(o),
     photoIds: o.photoIds || [],
-    signatures: o.signatures || { start: null, end: null }
+    signatures: o.signatures || { start: null, end: null, driver: null }
 });
 
 const gone = (res) => res.status(404).json({ error: 'This job link is no longer valid. Ask dispatch for the latest job email.' });
@@ -208,6 +208,12 @@ router.post('/job/:token/:action', jobLimiter, async (req, res) => {
             if (kind === 'start' && req.body?.termsAccepted !== true) {
                 return res.status(400).json({ error: 'The customer needs to accept the terms.', code: 'SIGNATURE_REQUIRED' });
             }
+            // La final semnează și șoferul
+            let driverImage = null;
+            if (kind === 'end' && !before.signatures.driver) {
+                driverImage = parseSignature(req.body?.driverSignature);
+                if (!driverImage) return res.status(400).json({ error: 'The driver needs to sign too.', code: 'SIGNATURE_REQUIRED' });
+            }
             await saveSignature({
                 orderId: before.uuid,
                 kind,
@@ -219,6 +225,19 @@ router.post('/job/:token/:action', jobLimiter, async (req, res) => {
                 ip: req.ip,
                 userAgent: req.get('user-agent')
             });
+            if (driverImage) {
+                await saveSignature({
+                    orderId: before.uuid,
+                    kind: 'driver',
+                    signerName: before.driver?.fullName || 'RELOQ driver',
+                    termsAccepted: false,
+                    termsVersion: TERMS_VERSION,
+                    image: driverImage,
+                    driverName: before.driver?.fullName,
+                    ip: req.ip,
+                    userAgent: req.get('user-agent')
+                });
+            }
         }
         await pool.query(`UPDATE orders SET ${action.sql} WHERE code = ?`, [before.id]);
     }

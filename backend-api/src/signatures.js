@@ -1,4 +1,5 @@
-// Semnăturile clientului (start = acceptă termenii și pornirea timpului; end = jobul e terminat).
+// Semnăturile clientului (start = acceptă termenii și pornirea timpului; end = jobul e terminat)
+// și a șoferului (driver = confirmă finalizarea jobului, împreună cu semnătura „end” a clientului).
 // O semnătură, odată salvată, nu se mai poate înlocui (dovadă pentru client și firmă).
 import { pool } from './db.js';
 
@@ -29,7 +30,7 @@ export async function signaturesFor(orderId) {
         'SELECT kind, signer_name, terms_accepted, terms_version, driver_name, ip, user_agent, signed_at FROM order_signatures WHERE order_id = ?',
         [orderId]
     );
-    const out = { start: null, end: null };
+    const out = { start: null, end: null, driver: null };
     for (const r of rows) {
         out[r.kind] = {
             signerName: r.signer_name,

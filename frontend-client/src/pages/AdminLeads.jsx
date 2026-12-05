@@ -120,9 +120,13 @@ const AdminLeads = ({ isOwner, onOpenCustomer }) => {
                         return (
                             <div key={l.id} className="admin-card lead-card">
                                 <div className="lead-main">
-                                    <button type="button" className="lead-name" onClick={() => onOpenCustomer?.(l.customerId)}>
-                                        {l.customer?.fullName || l.customer?.email}
-                                    </button>
+                                    {onOpenCustomer ? (
+                                        <button type="button" className="lead-name" onClick={() => onOpenCustomer(l.customerId)}>
+                                            {l.customer?.fullName || l.customer?.email}
+                                        </button>
+                                    ) : (
+                                        <span className="lead-name">{l.customer?.fullName || l.customer?.email}</span>
+                                    )}
                                     <span className="lead-contact">
                                         {l.customer?.email}
                                         {l.customer?.phone ? ` · ${l.customer.phone}` : ''}

@@ -1204,3 +1204,5 @@ a.crm-ghost-btn { display: inline-flex; align-items: center; text-decoration: no
 .missing-box strong { display: block; margin-bottom: 4px; }
 .missing-box ul { margin: 0; padding-left: 18px; }
 .missing-box li { margin: 2px 0; }
+
+.crm-toolbar-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
