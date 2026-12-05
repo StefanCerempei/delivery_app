@@ -362,6 +362,13 @@ const NOT_FOUND = {
     sections: [{ paragraphs: ['The page you are looking for does not exist.'], links: [['Book a move', '/'], ['Contact', '/contact']] }]
 };
 
+/** Textul previzualizării pentru linkurile care nu sunt pagini publice (cont, șofer etc.). */
+const DEFAULT_SHARE = {
+    title: 'RELOQ Express — Book Professional Movers Online',
+    description: 'Choose your service, pick a date & time and book your crew & vehicle online with RELOQ Moving Services.',
+    imageAlt: 'RELOQ Express — Book professional movers online: choose your service, pick a date & time, book your crew & vehicle.'
+};
+
 /**
  * index.html cu meta-datele paginii și conținutul randat în #root.
  * kind: 'public' | 'app' | 'missing'
@@ -377,6 +384,19 @@ export function renderHtml(template, { base, path, kind }) {
         head.push(`<meta property="og:type" content="website" />`);
         head.push(`<meta property="og:site_name" content="${esc(COMPANY.brand)}" />`);
     }
+    // Imaginea de previzualizare când linkul e distribuit (Facebook, WhatsApp, iMessage, X, LinkedIn…)
+    if (!page) {
+        head.push(`<meta property="og:title" content="${esc(DEFAULT_SHARE.title)}" />`);
+        head.push(`<meta property="og:description" content="${esc(DEFAULT_SHARE.description)}" />`);
+        head.push(`<meta property="og:type" content="website" />`);
+    }
+    head.push(`<meta property="og:image" content="${esc(`${base}/og-image.jpg`)}" />`);
+    head.push('<meta property="og:image:type" content="image/jpeg" />');
+    head.push('<meta property="og:image:width" content="1280" />');
+    head.push('<meta property="og:image:height" content="720" />');
+    head.push(`<meta property="og:image:alt" content="${esc(DEFAULT_SHARE.imageAlt)}" />`);
+    head.push('<meta name="twitter:card" content="summary_large_image" />');
+    head.push(`<meta name="twitter:image" content="${esc(`${base}/og-image.jpg`)}" />`);
     if (canonical) {
         head.push(`<link rel="canonical" href="${esc(canonical)}" />`);
         head.push(`<meta property="og:url" content="${esc(canonical)}" />`);
