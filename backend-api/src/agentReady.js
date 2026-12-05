@@ -245,8 +245,20 @@ export const baseUrl = (req) => (process.env.APP_URL?.trim() || `${req.protocol}
 
 /* ------------------------------------------------------------------ JSON-LD ------------------------------------------------------------------ */
 
+/** Imaginea de distribuire (și imaginea principală pentru Google). Schimbă „v” când se schimbă imaginea. */
+export const shareImageUrl = (base) => `${base}/og-image.jpg?v=3`;
+
 export function jsonLd(base, path, page) {
     const orgId = `${base}/#organization`;
+    const shareImage = {
+        '@type': 'ImageObject',
+        '@id': `${base}/#shareimage`,
+        url: shareImageUrl(base),
+        contentUrl: shareImageUrl(base),
+        width: 1200,
+        height: 630,
+        caption: 'Moving in Massachusetts? Book it online with RELOQ.'
+    };
     const graph = [
         {
             '@type': ['MovingCompany', 'LocalBusiness'],
@@ -255,7 +267,7 @@ export function jsonLd(base, path, page) {
             legalName: COMPANY.legalName,
             url: `${base}/`,
             logo: `${base}/email-logo.png`,
-            image: `${base}/driver-icon-512.png`,
+            image: [shareImageUrl(base), `${base}/driver-icon-512.png`],
             telephone: COMPANY.phoneE164,
             email: COMPANY.email,
             address: {
@@ -313,6 +325,8 @@ export function jsonLd(base, path, page) {
             description: page.description,
             isPartOf: { '@id': `${base}/#website` },
             about: { '@id': orgId },
+            primaryImageOfPage: shareImage,
+            image: shareImage,
             inLanguage: 'en-US'
         },
         {
@@ -390,13 +404,13 @@ export function renderHtml(template, { base, path, kind }) {
         head.push(`<meta property="og:description" content="${esc(DEFAULT_SHARE.description)}" />`);
         head.push(`<meta property="og:type" content="website" />`);
     }
-    head.push(`<meta property="og:image" content="${esc(`${base}/og-image.jpg?v=3`)}" />`);
+    head.push(`<meta property="og:image" content="${esc(shareImageUrl(base))}" />`);
     head.push('<meta property="og:image:type" content="image/jpeg" />');
     head.push('<meta property="og:image:width" content="1200" />');
     head.push('<meta property="og:image:height" content="630" />');
     head.push(`<meta property="og:image:alt" content="${esc(DEFAULT_SHARE.imageAlt)}" />`);
     head.push('<meta name="twitter:card" content="summary_large_image" />');
-    head.push(`<meta name="twitter:image" content="${esc(`${base}/og-image.jpg?v=3`)}" />`);
+    head.push(`<meta name="twitter:image" content="${esc(shareImageUrl(base))}" />`);
     if (canonical) {
         head.push(`<link rel="canonical" href="${esc(canonical)}" />`);
         head.push(`<meta property="og:url" content="${esc(canonical)}" />`);
@@ -405,6 +419,8 @@ export function renderHtml(template, { base, path, kind }) {
     }
     // Paginile de cont / dispecerat / șoferi și 404: fără indexare
     if (kind !== 'public') head.push('<meta name="robots" content="noindex" />');
+    // Paginile publice: Google poate arăta imaginea mare și fragmente întregi în rezultate
+    else head.push('<meta name="robots" content="max-image-preview:large, max-snippet:-1, max-video-preview:-1" />');
     head.push(`<link rel="help" type="text/plain" href="/llms.txt" />`);
 
     let html = template;
