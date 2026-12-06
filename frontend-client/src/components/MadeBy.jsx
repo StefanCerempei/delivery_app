@@ -1,11 +1,16 @@
 import React from 'react';
 
-/** Semnătura discretă a dezvoltatorului: „Built by webshft”. */
+/** Semnătura dezvoltatorului: pastila „Website by webshft ↗”. */
 const MadeBy = ({ className = '' }) => (
     <p className={`made-by ${className}`}>
-        Built by{' '}
-        <a href="https://webshft.online" target="_blank" rel="noopener">
-            webshft
+        <a href="https://webshft.online" target="_blank" rel="noopener" aria-label="Website by webshft">
+            <span className="made-by-label">Website by</span>
+            <span className="made-by-logo" aria-hidden="true">
+                web<em>shft</em>
+            </span>
+            <span className="made-by-arrow" aria-hidden="true">
+                ↗
+            </span>
         </a>
     </p>
 );

@@ -511,8 +511,20 @@ textarea {
 .paydone-contact { font-size: 13px !important; }
 .paydone-contact a { color: var(--text); }
 
-/* „Built by webshft” — semnătura dezvoltatorului, discretă */
-.made-by { margin: 10px 0 0; font-size: 11px; color: var(--faint); text-align: center; }
-.made-by a { color: var(--muted); text-decoration: none; font-weight: 600; }
-.made-by a:hover { color: var(--text); text-decoration: underline; }
-.legal-footer-company .made-by { text-align: left; margin-top: 4px; }
+/* „Website by webshft” — pastila dezvoltatorului */
+.made-by { display: flex; justify-content: center; margin: 14px 0 0; }
+.made-by a {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 7px 14px; border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: rgba(255, 255, 255, 0.02);
+    text-decoration: none;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.made-by a:hover { border-color: rgba(190, 242, 100, 0.45); background: rgba(190, 242, 100, 0.05); }
+.made-by-label { font-size: 12.5px; color: var(--muted); }
+.made-by-logo { font-size: 15px; font-weight: 800; letter-spacing: -0.03em; color: #fff; }
+.made-by-logo em { font-style: italic; color: #bef264; margin-left: -1px; }
+.made-by-arrow { font-size: 12px; color: var(--muted); transition: transform 0.15s ease, color 0.15s ease; }
+.made-by a:hover .made-by-arrow { color: #bef264; transform: translate(1px, -1px); }
+.legal-footer-company .made-by { justify-content: flex-start; margin-top: 8px; }
