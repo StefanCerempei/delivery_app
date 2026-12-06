@@ -1,17 +1,34 @@
-import React from 'react';
+import React, { lazy, Suspense, useEffect } from 'react';
 import { useBooking } from '../context/BookingContext';
 import MapPreview from '../components/MapPreview';
 import StepProgress from '../components/StepProgress';
 import Step1Route from '../features/booking/Step1Route';
-import Step2Vehicle from '../features/booking/Step2Vehicle';
-import Step3Time from '../features/booking/Step3Time';
-import Step4Items from '../features/booking/Step4Items';
-import Step5Pay from '../features/booking/Step5Pay';
-import BookingSuccess from '../features/booking/BookingSuccess';
+// Pașii 2–5 (inclusiv Stripe) se descarcă după ce pagina a pornit, ca primul ecran să apară mai repede
+const loadStep2 = () => import('../features/booking/Step2Vehicle');
+const loadStep3 = () => import('../features/booking/Step3Time');
+const loadStep4 = () => import('../features/booking/Step4Items');
+const loadStep5 = () => import('../features/booking/Step5Pay');
+const loadSuccess = () => import('../features/booking/BookingSuccess');
+const Step2Vehicle = lazy(loadStep2);
+const Step3Time = lazy(loadStep3);
+const Step4Items = lazy(loadStep4);
+const Step5Pay = lazy(loadStep5);
+const BookingSuccess = lazy(loadSuccess);
 import './BookingPage.css';
 
 const BookingPage = () => {
     const { currentStep, completedOrder, paymentReturn, pinMode } = useBooking();
+
+    // Când browserul e liber, descarcă în fundal ceilalți pași, ca trecerea la pasul următor să fie instantă
+    useEffect(() => {
+        const prefetch = () => [loadStep4, loadStep2, loadStep3, loadStep5, loadSuccess].forEach((load) => load().catch(() => {}));
+        if ('requestIdleCallback' in window) {
+            const id = window.requestIdleCallback(prefetch, { timeout: 4000 });
+            return () => window.cancelIdleCallback(id);
+        }
+        const t = setTimeout(prefetch, 2500);
+        return () => clearTimeout(t);
+    }, []);
 
     const renderStep = () => {
         if (paymentReturn === 'checking') {
@@ -46,7 +63,9 @@ const BookingPage = () => {
 
             <aside className="wizard-container">
                 {!completedOrder && <StepProgress />}
-                <div className="wizard-content">{renderStep()}</div>
+                <div className="wizard-content">
+                    <Suspense fallback={null}>{renderStep()}</Suspense>
+                </div>
             </aside>
         </div>
     );

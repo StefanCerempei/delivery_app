@@ -9,6 +9,7 @@ import { STATUS_LABELS } from './AdminDashboard';
 import { describeDetails } from '../components/LocationDetails';
 import { useAuth } from '../context/AuthContext';
 import { TaskList } from './AdminTasks';
+import './DriverJob.css';
 import './Admin.css';
 
 const STATUS_ACTIONS = ['confirmed', 'en_route', 'completed', 'cancelled'];

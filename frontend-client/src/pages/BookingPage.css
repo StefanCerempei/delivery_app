@@ -2757,3 +2757,18 @@ html, body { overscroll-behavior-y: none; }
 
 .trust-badge-link { display: block; transition: transform 0.15s ease; }
 .trust-badge-link:hover { transform: scale(1.06); }
+
+/* Harta apare imediat: imagine statică a vederii inițiale (Boston, zoom 11), aliniată exact cu plăcile
+   Leaflet; plăcile reale o acoperă când se încarcă. Imaginea e la jumătate de rezoluție (mai ușoară). */
+.map-container .leaflet-container {
+    background-image: url(/map-placeholder-desktop.webp);
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: 2304px 1408px;
+}
+@media (max-width: 860px) {
+    .map-container .leaflet-container {
+        background-image: url(/map-placeholder-mobile.webp);
+        background-size: 1024px 640px;
+    }
+}

@@ -392,6 +392,12 @@ export function renderHtml(template, { base, path, kind }) {
     const page = kind === 'public' ? pages()[path] : kind === 'missing' ? NOT_FOUND : null;
     const canonical = kind === 'public' ? `${base}${path === '/' ? '/' : path}` : null;
     const head = [];
+    // Pagina de rezervare: harta statică (LCP) se descarcă din prima, în paralel cu codul aplicației
+    if (path === '/') {
+        head.push('<link rel="preconnect" href="https://tile.openstreetmap.org" />');
+        head.push('<link rel="preload" as="image" href="/map-placeholder-desktop.webp" media="(min-width: 861px)" fetchpriority="high" />');
+        head.push('<link rel="preload" as="image" href="/map-placeholder-mobile.webp" media="(max-width: 860px)" fetchpriority="high" />');
+    }
     if (page) {
         head.push(`<meta name="description" content="${esc(page.description)}" />`);
         head.push(`<meta property="og:title" content="${esc(page.title)}" />`);
