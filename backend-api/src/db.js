@@ -103,6 +103,8 @@ export async function migrate() {
     await addColumnIfMissing('orders', 'receipt_sent_at', 'DATETIME NULL AFTER payment_link_expires_at');
     // Rezervări neterminate: emailul de recuperare trimis / lead închis de dispecer
     await addColumnIfMissing('orders', 'recovery_sent_at', 'DATETIME NULL AFTER receipt_sent_at');
+    // Emailul „Rate us” după job (o singură dată)
+    await addColumnIfMissing('orders', 'review_requested_at', 'DATETIME NULL AFTER recovery_sent_at');
     await addColumnIfMissing('orders', 'lead_dismissed_at', 'DATETIME NULL AFTER recovery_sent_at');
     // Tarifele editabile (JSON) nu încap în 255 de caractere
     const [[vcol]] = await pool.query(

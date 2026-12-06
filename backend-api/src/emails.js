@@ -537,6 +537,34 @@ export function notifyFinalReceipt(order, { booking, labor, total, waived }) {
     });
 }
 
+/** Unde lasă clienții recenzii (aceleași linkuri ca în contul clientului: frontend-client/src/data/company.js). */
+export const REVIEW_LINKS = {
+    trustpilot: 'https://www.trustpilot.com/evaluate/reloqmove.com',
+    google: process.env.GOOGLE_REVIEW_URL?.trim() || 'https://www.google.com/maps/search/?api=1&query=RELOQ+Moving+Services+98+Mountain+Gate+Rd+Ashland+MA+01721'
+};
+
+/** Clientul, după job: „Cum a fost mutarea?” — recenzie pe Trustpilot sau Google. */
+export function notifyReviewRequest(order) {
+    if (!order.customer?.email) return Promise.resolve(false);
+    const firstName = order.customer.fullName?.split(' ')[0] || 'there';
+    const secondary = (href, label) =>
+        `<p style="margin:0 0 8px"><a href="${esc(href)}" style="display:inline-block;background:#ffffff;color:${BRAND.navy};text-decoration:none;font-weight:700;font-size:15px;padding:12px 21px;border-radius:10px;border:1px solid #D5DAE1">${esc(label)}</a></p>`;
+    return sendMailInBackground({
+        to: order.customer.email,
+        subject: `How was your move, ${firstName}? ⭐`,
+        html: layout({
+            preheader: 'It takes 30 seconds and helps a small local moving company a lot.',
+            title: 'How did we do?',
+            intro: `Hi ${esc(firstName)}, thank you for moving with RELOQ (order #${esc(order.id)}). We'd love to hear how it went: a quick review takes about 30 seconds and helps other families find a moving crew they can trust.`,
+            body: `<p style="margin:20px 0 4px;font-size:26px;letter-spacing:4px;color:#F5B301">★★★★★</p>
+${button(REVIEW_LINKS.trustpilot, 'Rate us on Trustpilot')}
+${secondary(REVIEW_LINKS.google, 'Review us on Google')}
+<p style="margin:16px 0 0;font-size:13px;line-height:1.55;color:${BRAND.gray}">Something wasn't right? Reply to this email or call ${BRAND.phone} — we read every message and we'll make it right.</p>`
+        }),
+        text: `Hi ${firstName}, thank you for moving with RELOQ (order #${order.id}).\n\nHow did we do? Leave a quick review:\nTrustpilot: ${REVIEW_LINKS.trustpilot}\nGoogle: ${REVIEW_LINKS.google}\n\nSomething wasn't right? Reply to this email or call ${BRAND.phone}.`
+    });
+}
+
 /** Firma: PDF-ul oficial al jobului (date client, plăți, ore, termeni, semnături). */
 export function notifyCompanyReceipt(order, pdf, to, total) {
     return sendMailInBackground({

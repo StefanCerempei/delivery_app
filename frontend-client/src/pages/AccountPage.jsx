@@ -10,6 +10,7 @@ import { formatPrice } from '../utils/formatters';
 import { CUSTOMER_STATUS_LABELS } from '../utils/orderStatus';
 import './Account.css';
 import { PageLoader } from '../components/Spinner';
+import { COMPANY } from '../data/company';
 
 const ACTIVE = ['pending_payment', 'confirmed', 'paid', 'en_route'];
 
@@ -119,6 +120,7 @@ const AccountPage = () => {
                                 ))}
                             </section>
                         )}
+                        <RateUsCard orders={orders} />
                         {active.length > 0 && <OrderSection title="Upcoming & active" orders={active} />}
                         {past.length > 0 && <OrderSection title="Past orders" orders={past} />}
                     </>
@@ -130,6 +132,52 @@ const AccountPage = () => {
                 </p>
             </main>
         </div>
+    );
+};
+
+/** „Cum a fost mutarea?” — după un job terminat: recenzie pe Trustpilot sau Google. Se poate ascunde. */
+const RateUsCard = ({ orders }) => {
+    const last = orders.find((o) => o.status === 'completed');
+    const key = last ? `reloq_rate_us_${last.id}` : null;
+    const [hidden, setHidden] = useState(() => {
+        try {
+            return key ? localStorage.getItem(key) === 'hidden' : true;
+        } catch {
+            return false;
+        }
+    });
+    if (!last || hidden) return null;
+    const hide = () => {
+        try {
+            localStorage.setItem(key, 'hidden');
+        } catch {
+            /* ignorăm */
+        }
+        setHidden(true);
+    };
+    return (
+        <section className="rate-us-card" aria-labelledby="rate-us-title">
+            <div className="rate-us-stars" aria-hidden="true">
+                ★★★★★
+            </div>
+            <div className="rate-us-body">
+                <h2 id="rate-us-title">How was your move?</h2>
+                <p>
+                    Your review of order #{last.id} takes about 30 seconds and helps other families find a crew they can trust.
+                </p>
+                <div className="rate-us-actions">
+                    <a className="lugg-btn lugg-btn-primary" href={COMPANY.trustpilotReviewUrl} target="_blank" rel="noopener noreferrer">
+                        Rate us on Trustpilot
+                    </a>
+                    <a className="change-account-btn" href={COMPANY.googleReviewsUrl} target="_blank" rel="noopener noreferrer">
+                        Review us on Google
+                    </a>
+                </div>
+            </div>
+            <button type="button" className="rate-us-close" onClick={hide} aria-label="Hide">
+                ×
+            </button>
+        </section>
     );
 };
 

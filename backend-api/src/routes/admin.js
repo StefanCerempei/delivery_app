@@ -17,7 +17,7 @@ import { logChanges, orderHistory } from '../audit.js';
 import { signaturesFor, signatureImage } from '../signatures.js';
 import { refundsFor, refundable, createRefund } from '../refunds.js';
 import { listLeads, recoverySettings, saveRecoverySettings, sendRecovery } from '../leads.js';
-import { receiptData, buildReceiptPdf, sendFinalReceipts } from '../receipts.js';
+import { receiptData, buildReceiptPdf, sendFinalReceipts, sendReviewRequest } from '../receipts.js';
 import { getTrip, priceFor, priceLines, currentPricing, validatePricing, savePricing, resetPricing, pricingUpdatedInfo } from '../pricing.js';
 import { scheduleLabel } from './orders.js';
 import { businessTodayUTC } from '../time.js';
@@ -240,6 +240,16 @@ router.post('/orders/:code/receipt/resend', async (req, res) => {
     if (!id) return res.status(404).json({ error: 'Order not found.' });
     await pool.query('UPDATE orders SET receipt_sent_at = NULL WHERE id = ?', [id]);
     await sendFinalReceipts(req.params.code);
+    res.json({ ok: true });
+});
+
+/** POST /admin/orders/:code/review-request — (re)trimite clientului emailul „Rate us” (doar joburi terminate). */
+router.post('/orders/:code/review-request', async (req, res) => {
+    const [[row]] = await pool.query('SELECT id, status FROM orders WHERE code = ?', [req.params.code]);
+    if (!row) return res.status(404).json({ error: 'Order not found.' });
+    if (row.status !== 'completed') return res.status(409).json({ error: 'The review request can be sent after the job is completed.' });
+    await pool.query('UPDATE orders SET review_requested_at = NULL WHERE id = ?', [row.id]);
+    if (!(await sendReviewRequest(req.params.code))) return res.status(502).json({ error: 'The email could not be sent. Check the email settings.' });
     res.json({ ok: true });
 });
 

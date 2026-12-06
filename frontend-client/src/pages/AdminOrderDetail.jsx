@@ -199,6 +199,21 @@ const SignaturesAndReceipt = ({ order, isOwner }) => {
         }
     };
     const settled = ['paid', 'paid_cash', 'waived'].includes(order.laborBilling?.status);
+    const [reviewSentAt, setReviewSentAt] = useState(order.reviewRequestedAt);
+    useEffect(() => setReviewSentAt(order.reviewRequestedAt), [order.reviewRequestedAt]);
+    const askReview = async () => {
+        setBusy(true);
+        setMsg('');
+        try {
+            await api.adminSendReviewRequest(order.id);
+            setReviewSentAt(new Date().toISOString());
+            setMsg('Review request (Trustpilot / Google) emailed to the customer.');
+        } catch (e) {
+            setMsg(e.message);
+        } finally {
+            setBusy(false);
+        }
+    };
 
     return (
         <div className="admin-card">
@@ -243,7 +258,19 @@ const SignaturesAndReceipt = ({ order, isOwner }) => {
                         {busy ? 'Sending…' : 'Email receipt again'}
                     </button>
                 )}
+                {order.status === 'completed' && (
+                    <button className="crm-ghost-btn" disabled={busy} onClick={askReview}>
+                        {reviewSentAt ? '★ Ask for a review again' : '★ Ask for a review'}
+                    </button>
+                )}
             </div>
+            {order.status === 'completed' && (
+                <small className="job-muted">
+                    {reviewSentAt
+                        ? `“Rate us” email sent ${fmtWhen(reviewSentAt)}.`
+                        : 'The “Rate us” email (Trustpilot / Google) goes out automatically right after the final receipt.'}
+                </small>
+            )}
             {!settled && <small className="job-muted">The final receipt is emailed automatically once labor is paid (online, cash or no charge).</small>}
             {msg && <p className="driver-msg">{msg}</p>}
         </div>

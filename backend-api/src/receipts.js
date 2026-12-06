@@ -9,7 +9,7 @@ import { toOrderDto, ORDER_WITH_CUSTOMER_SQL, describeLocation } from './orders.
 import { signaturesFor, signatureImage } from './signatures.js';
 import { refundsFor } from './refunds.js';
 import { mailSettings, waitForMail } from './mailer.js';
-import { notifyFinalReceipt, notifyCompanyReceipt } from './emails.js';
+import { notifyFinalReceipt, notifyCompanyReceipt, notifyReviewRequest } from './emails.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // Logo-ul color pentru fundal alb (backend-api/assets/logo-color.png); altfel cel din emailuri
@@ -285,5 +285,25 @@ export async function sendFinalReceipts(code) {
     } catch (err) {
         console.warn(`[reloq] Chitanța finală pentru ${code} a eșuat: ${err.message}`);
         await pool.query('UPDATE orders SET receipt_sent_at = NULL WHERE id = ?', [r.id]);
+        return;
+    }
+    await sendReviewRequest(code);
+}
+
+/** După chitanța finală: emailul „Rate us” (Trustpilot / Google). O singură dată pe comandă. */
+export async function sendReviewRequest(code) {
+    const [[r]] = await pool.query(`SELECT id, status FROM orders WHERE code = ?`, [code]);
+    if (!r || r.status !== 'completed') return false;
+    const [claim] = await pool.query('UPDATE orders SET review_requested_at = UTC_TIMESTAMP() WHERE id = ? AND review_requested_at IS NULL', [r.id]);
+    if (claim.affectedRows !== 1) return false;
+    try {
+        const [[row]] = await pool.query(`${ORDER_WITH_CUSTOMER_SQL} WHERE o.id = ?`, [r.id]);
+        const sent = await notifyReviewRequest(toOrderDto(row, { includeCustomer: true })); // sendMailSafe nu aruncă
+        if (!sent) throw new Error('email not sent');
+        return true;
+    } catch (err) {
+        console.warn(`[reloq] Emailul „Rate us” pentru ${code} a eșuat: ${err.message}`);
+        await pool.query('UPDATE orders SET review_requested_at = NULL WHERE id = ?', [r.id]);
+        return false;
     }
 }

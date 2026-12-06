@@ -29,6 +29,7 @@ export const COMPANY = {
     // Recenziile Google (Google Maps → RELOQ Moving Services). Actualizează manual din când în când.
     googleRating: 5.0,
     googleReviewCount: 352,
+    trustpilotReviewUrl: 'https://www.trustpilot.com/evaluate/reloqmove.com',
     googleReviewsUrl: 'https://www.google.com/maps/search/?api=1&query=RELOQ+Moving+Services+98+Mountain+Gate+Rd+Ashland+MA+01721',
 
     // Politica de anulare din Terms (ajustează după tariful vostru)

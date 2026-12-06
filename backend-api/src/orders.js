@@ -186,6 +186,7 @@ export function toOrderDto(row, { includeCustomer = false, includeDriver = false
         pausedAt: iso(row.labor_paused_at),
         pausedSecs: Number(row.labor_paused_secs || 0)
     };
+    dto.reviewRequestedAt = iso(row.review_requested_at); // emailul „Rate us” trimis
     dto.laborActual = laborActual(row);
     // Plata manoperei după job (vezi labor.js): starea și suma cerută / plătită
     dto.laborBilling = {

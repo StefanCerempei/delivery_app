@@ -119,6 +119,7 @@ export const api = {
     adminRefunds: (code) => request(`/admin/orders/${encodeURIComponent(code)}/refunds`),
     adminRefund: (code, payload) => request(`/admin/orders/${encodeURIComponent(code)}/refund`, { method: 'POST', body: payload }),
     adminSignatures: (code) => request(`/admin/orders/${encodeURIComponent(code)}/signatures`),
+    adminSendReviewRequest: (code) => request(`/admin/orders/${encodeURIComponent(code)}/review-request`, { method: 'POST' }),
     adminResendReceipt: (code) => request(`/admin/orders/${encodeURIComponent(code)}/receipt/resend`, { method: 'POST' }),
     adminOrderHistory: (code) => request(`/admin/orders/${encodeURIComponent(code)}/history`),
     adminLabor: (code, action, extra = {}) =>

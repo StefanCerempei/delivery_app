@@ -663,3 +663,30 @@ input[type='date'].reloq-input {
 .order-labor-line.paid, .order-labor-line.paid_cash { color: var(--go); }
 @media (max-width: 520px) { .labor-pay-cta { min-width: 0; width: 100%; } }
 .auth-driver-link { display: block; margin-top: 10px; }
+
+/* „How was your move?” — recenzie după un job terminat */
+.rate-us-card {
+    position: relative;
+    display: flex;
+    gap: 18px;
+    align-items: flex-start;
+    margin: 0 0 24px;
+    padding: 20px 22px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, rgba(245, 179, 1, 0.1), rgba(228, 54, 44, 0.08));
+    border: 1px solid rgba(245, 179, 1, 0.35);
+}
+.rate-us-stars { font-size: 22px; letter-spacing: 2px; color: #f5b301; line-height: 1.2; white-space: nowrap; }
+.rate-us-body h2 { margin: 0 0 4px; font-size: 18px; }
+.rate-us-body p { margin: 0 0 14px; color: var(--muted, #aab4c3); font-size: 14px; line-height: 1.5; }
+.rate-us-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.rate-us-actions a { text-decoration: none; }
+.rate-us-close {
+    position: absolute; top: 8px; right: 10px; width: 30px; height: 30px; border: none; border-radius: 50%;
+    background: transparent; color: var(--muted, #aab4c3); font-size: 20px; cursor: pointer;
+}
+.rate-us-close:hover { background: rgba(255, 255, 255, 0.08); }
+@media (max-width: 560px) {
+    .rate-us-card { flex-direction: column; gap: 8px; padding: 18px 16px; }
+    .rate-us-actions a { flex: 1 1 100%; text-align: center; justify-content: center; }
+}
