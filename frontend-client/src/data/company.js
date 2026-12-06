@@ -14,7 +14,7 @@ export const COMPANY = {
     instagramHandle: '@myreloq',
     governingLaw: 'the Commonwealth of Massachusetts, USA',
     serviceArea: 'Massachusetts, from Worcester east (including Cape Cod and the Islands)',
-    effectiveDate: 'November 12, 2026',
+    effectiveDate: 'December 6, 2026',
     termsEffectiveDate: 'December 4, 2026',
 
     // Licențe — trebuie afișate pe site (cerință FMCSA)

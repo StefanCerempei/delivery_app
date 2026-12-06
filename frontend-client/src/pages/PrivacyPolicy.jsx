@@ -77,8 +77,12 @@ const PrivacyPolicy = () => (
                 <li>
                     <strong>Session cookie:</strong> a cookie that keeps you signed in (see section 6).
                 </li>
+                <li>
+                    <strong>Advertising measurement:</strong> on our customer pages we use the Google Ads tag to see which
+                    of our ads bring visitors and bookings (see section 6).
+                </li>
             </ul>
-            <p>We do not use advertising trackers, and we do not sell or rent your personal information.</p>
+            <p>We do not sell or rent your personal information.</p>
         </section>
 
         <section id="how-we-use">
@@ -159,8 +163,22 @@ const PrivacyPolicy = () => (
                 We use one strictly necessary cookie, <code>reloq_session</code>, which keeps you signed in for up to 7
                 days. It is marked HttpOnly and Secure, so it cannot be read by scripts on the page and is only sent
                 over encrypted connections. Because it is essential for the service to work, it does not require
-                consent. We do not use analytics or advertising cookies. If we add any in the future, we will ask for
-                your consent first where the law requires it.
+                consent.
+            </p>
+            <p>
+                On our customer pages (not in the crew or dispatch areas) we also use the <strong>Google Ads tag</strong>{' '}
+                (gtag.js) from Google LLC. It sets cookies and sends Google information such as the pages you visit, your
+                IP address, browser details and, when you place a booking, the booking reference and amount (never your
+                name, address or card details). We use it to measure how our ads perform and to show our ads to people who
+                visited our site. Google may combine this with information it already has under its own{' '}
+                <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">
+                    privacy policy
+                </a>
+                . You can turn off personalized ads at{' '}
+                <a href="https://adssettings.google.com" target="_blank" rel="noopener noreferrer">
+                    adssettings.google.com
+                </a>{' '}
+                or block these cookies in your browser; the booking app keeps working either way.
             </p>
         </section>
 
@@ -203,8 +221,10 @@ const PrivacyPolicy = () => (
             </ul>
             <p>
                 Residents of California and other US states with privacy laws may also have the right to know what
-                information we collect and to request its deletion. We do not sell or share personal information for
-                cross-context behavioral advertising, and we will not treat you differently for exercising your rights.
+                information we collect and to request its deletion. We do not sell personal information. Our use of the Google Ads
+                tag (section 6) may count as “sharing” for cross-context behavioral advertising under some state laws; you
+                can opt out by emailing us, by turning off personalized ads in your Google settings or by using a Global
+                Privacy Control signal, which we honor. We will not treat you differently for exercising your rights.
             </p>
             <p>
                 To make a request, email <a href={`mailto:${COMPANY.privacyEmail}`}>{COMPANY.privacyEmail}</a>. We may

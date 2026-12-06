@@ -38,7 +38,18 @@ app.use(
         contentSecurityPolicy: {
             useDefaults: true,
             directives: {
-                'script-src': ["'self'", 'https://js.stripe.com', 'https://*.js.stripe.com', 'https://www.paypal.com', 'https://*.paypal.com'],
+                'script-src': [
+                    "'self'",
+                    'https://js.stripe.com',
+                    'https://*.js.stripe.com',
+                    'https://www.paypal.com',
+                    'https://*.paypal.com',
+                    // Google Ads (gtag.js) — doar pe paginile pentru clienți
+                    'https://www.googletagmanager.com',
+                    'https://www.googleadservices.com',
+                    'https://googleads.g.doubleclick.net',
+                    'https://www.google.com'
+                ],
                 'style-src': ["'self'", "'unsafe-inline'"],
                 'font-src': ["'self'"], // fonturile sunt găzduite local, nu de pe Google
                 'img-src': [
@@ -48,7 +59,11 @@ app.use(
                     'https://*.tile.openstreetmap.org',
                     'https://tile.openstreetmap.org',
                     'https://*.paypal.com',
-                    'https://*.paypalobjects.com'
+                    'https://*.paypalobjects.com',
+                    'https://www.googletagmanager.com',
+                    'https://googleads.g.doubleclick.net',
+                    'https://www.googleadservices.com',
+                    'https://www.google.com'
                 ],
                 'connect-src': [
                     "'self'",
@@ -57,10 +72,23 @@ app.use(
                     'https://router.project-osrm.org',
                     'https://api.stripe.com',
                     'https://*.stripe.com',
-                    'https://*.paypal.com'
+                    'https://*.paypal.com',
+                    'https://www.googletagmanager.com',
+                    'https://googleads.g.doubleclick.net',
+                    'https://www.googleadservices.com',
+                    'https://www.google.com',
+                    'https://*.google-analytics.com',
+                    'https://*.analytics.google.com'
                 ],
                 // Butoanele Apple Pay / Google Pay / Amazon Pay ale Stripe rulează în iframe-uri *.js.stripe.com
-                'frame-src': ['https://js.stripe.com', 'https://*.js.stripe.com', 'https://hooks.stripe.com', 'https://*.paypal.com']
+                'frame-src': [
+                    'https://js.stripe.com',
+                    'https://*.js.stripe.com',
+                    'https://hooks.stripe.com',
+                    'https://*.paypal.com',
+                    'https://td.doubleclick.net',
+                    'https://www.googletagmanager.com'
+                ]
             }
         },
         crossOriginEmbedderPolicy: false,

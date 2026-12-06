@@ -5,6 +5,9 @@ import '@fontsource-variable/bricolage-grotesque/opsz.css'
 import '@fontsource-variable/geist'
 import '@fontsource-variable/geist-mono'
 import App from './App.jsx'
+import { initAnalytics } from './utils/analytics'
+
+initAnalytics()
 
 ReactDOM.createRoot(document.getElementById('root')).render(
     <React.StrictMode>

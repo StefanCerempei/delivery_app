@@ -1,11 +1,17 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useBooking } from '../../context/BookingContext';
 import { formatPrice } from '../../utils/formatters';
 import Button from '../../components/Button';
+import { trackBookingConversion } from '../../utils/analytics';
 
 const BookingSuccess = () => {
     const { completedOrder, resetBooking } = useBooking();
+
+    // Google Ads: rezervarea plasată = conversie
+    useEffect(() => {
+        if (completedOrder) trackBookingConversion(completedOrder);
+    }, [completedOrder]);
 
     if (!completedOrder) return null;
 
