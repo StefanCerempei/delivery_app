@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import MadeBy from '../components/MadeBy';
 import { Link } from 'react-router-dom';
 import Logo from '../components/Logo';
 import { COMPANY, LICENSE_LINE } from '../data/company';
@@ -54,6 +55,7 @@ const LegalLayout = ({ title, sections, children, showDate = true, effectiveDate
                     <span>© 2026 {COMPANY.legalName}</span>
                     <span>{COMPANY.address} • {COMPANY.phone}</span>
                     <span>{LICENSE_LINE}</span>
+                    <MadeBy />
                 </div>
                 <nav>
                     <Link to="/about">About</Link>

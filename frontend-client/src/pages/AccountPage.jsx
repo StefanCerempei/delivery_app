@@ -12,6 +12,7 @@ import './Account.css';
 import { PageLoader } from '../components/Spinner';
 import { COMPANY } from '../data/company';
 import { VEHICLES } from '../data/vehicles';
+import MadeBy from '../components/MadeBy';
 
 const ACTIVE = ['pending_payment', 'confirmed', 'paid', 'en_route'];
 
@@ -152,6 +153,7 @@ const AccountPage = () => {
                         <a href={`mailto:${COMPANY.supportEmail}`}>{COMPANY.supportEmail}</a> with your order number.
                     </p>
                 </div>
+                <MadeBy />
             </main>
         </div>
     );

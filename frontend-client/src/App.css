@@ -510,3 +510,9 @@ textarea {
 .paydone-muted { font-size: 13px !important; color: var(--muted) !important; }
 .paydone-contact { font-size: 13px !important; }
 .paydone-contact a { color: var(--text); }
+
+/* „Built by webshft” — semnătura dezvoltatorului, discretă */
+.made-by { margin: 10px 0 0; font-size: 11px; color: var(--faint); text-align: center; }
+.made-by a { color: var(--muted); text-decoration: none; font-weight: 600; }
+.made-by a:hover { color: var(--text); text-decoration: underline; }
+.legal-footer-company .made-by { text-align: left; margin-top: 4px; }

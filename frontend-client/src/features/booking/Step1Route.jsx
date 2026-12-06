@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import MadeBy from '../../components/MadeBy';
 import { Link } from 'react-router-dom';
 import { COMPANY, LICENSE_LINE } from '../../data/company';
 import { useBooking } from '../../context/BookingContext';
@@ -241,6 +242,7 @@ const Step1Route = () => {
                     </a>
                 </p>
                 <p className="trust-note license-line">{LICENSE_LINE}</p>
+                <MadeBy />
             </div>
         </div>
     );
