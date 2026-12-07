@@ -397,6 +397,16 @@ export function renderHtml(template, { base, path, kind }) {
         head.push('<link rel="preconnect" href="https://tile.openstreetmap.org" />');
         head.push('<link rel="preload" as="image" href="/map-placeholder-desktop.webp" media="(min-width: 861px)" fetchpriority="high" />');
         head.push('<link rel="preload" as="image" href="/map-placeholder-mobile.webp" media="(max-width: 860px)" fetchpriority="high" />');
+        head.push(
+            `<style>.ssr-booking{display:flex;height:100vh;height:100dvh;overflow:hidden}` +
+                `.ssr-map{flex:1;background:#a3a3a1 url(/map-placeholder-desktop.webp) center/2304px 1408px no-repeat}` +
+                `.ssr-panel{width:480px;flex-shrink:0;overflow:auto;background:#0e1521;border-left:1px solid rgba(255,255,255,.07)}` +
+                `.ssr-panel .ssr-page{padding:28px 32px}` +
+                `@media(max-width:1100px){.ssr-panel{width:430px}}` +
+                `@media(max-width:860px){.ssr-booking{flex-direction:column;height:auto}` +
+                `.ssr-map{flex:none;height:36vh;min-height:240px;background-image:url(/map-placeholder-mobile.webp);background-size:1024px 640px}` +
+                `.ssr-panel{width:100%;border:0;overflow:visible}}</style>`
+        );
     }
     if (page) {
         head.push(`<meta name="description" content="${esc(page.description)}" />`);
@@ -433,7 +443,12 @@ export function renderHtml(template, { base, path, kind }) {
     let html = template;
     if (page) html = html.replace(/<title>[\s\S]*?<\/title>/, `<title>${esc(page.title)}</title>`);
     html = html.replace('</head>', `    ${head.join('\n    ')}\n</head>`);
-    if (page) html = html.replace('<div id="root"></div>', `<div id="root">${bodyHtml(page)}</div>`);
+    if (page) {
+        // Pagina de rezervare: același aspect ca aplicația (hartă + panou), cu harta statică vizibilă
+        // înainte de JavaScript. React o înlocuiește cu harta reală, aliniată exact (LCP mai rapid).
+        const body = path === '/' ? `<div class="ssr-booking"><div class="ssr-map"></div><div class="ssr-panel">${bodyHtml(page)}</div></div>` : bodyHtml(page);
+        html = html.replace('<div id="root"></div>', `<div id="root">${body}</div>`);
+    }
     return html;
 }
 
