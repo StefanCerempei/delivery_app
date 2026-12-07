@@ -31,6 +31,12 @@ const distDir = path.resolve(__dirname, '../frontend-client/dist');
 
 const app = express();
 app.disable('x-powered-by');
+// app.reloqmove.com nu se indexează: site-ul principal reloqmove.com e cel care apare în Google.
+// „follow” lasă crawlerele să urmeze linkurile spre site-ul principal. (Și meta robots în HTML.)
+app.use((_req, res, next) => {
+    res.set('X-Robots-Tag', 'noindex, follow');
+    next();
+});
 app.set('trust proxy', 1); // Hostinger rulează aplicația în spatele unui proxy
 
 app.use(
@@ -236,7 +242,7 @@ if (fs.existsSync(distDir)) {
             // Data ultimei modificări (aceeași ca în sitemap)
             const modified = (await pageLastmods())[pathname];
             if (modified) res.set('Last-Modified', new Date(modified).toUTCString());
-            res.set('Link', [`<${base}/llms.txt>; rel="describedby"; type="text/plain"`, `<${self}>; rel="alternate"; type="text/markdown"`, `<${base}/sitemap.xml>; rel="sitemap"; type="application/xml"`, `<${base}/.well-known/mcp/server-card.json>; rel="service-desc"; type="application/json"`].join(', '));
+            res.set('Link', [`<${base}/llms.txt>; rel="describedby"; type="text/plain"`, `<${self}>; rel="alternate"; type="text/markdown"`, `<${base}/.well-known/mcp/server-card.json>; rel="service-desc"; type="application/json"`].join(', '));
         }
         // Agenții care cer Markdown (și preferă Markdown față de HTML)
         if (kind !== 'app' && req.accepts(['text/html', 'text/markdown']) === 'text/markdown') {

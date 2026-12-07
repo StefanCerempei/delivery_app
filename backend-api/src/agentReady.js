@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 // Conținut citibil de agenți (AI, motoare de căutare) fără JavaScript:
 //   - paginile publice primesc HTML randat pe server (titlu, descriere, canonical, <h1>, text, JSON-LD);
 //   - aceeași pagină în Markdown când se cere `Accept: text/markdown`;
-//   - robots.txt (Content-Signal + Sitemap), sitemap.xml, llms.txt;
+//   - robots.txt (Content-Signal, fără Sitemap: subdomeniul e noindex), sitemap.xml, llms.txt;
 //   - adresele necunoscute răspund 404 real.
 // React înlocuiește conținutul randat aici imediat ce pornește (createRoot), deci vizitatorii văd aplicația normală.
 import { VEHICLES, SERVICE_FEE_CENTS } from './pricing.js';
@@ -434,10 +434,9 @@ export function renderHtml(template, { base, path, kind }) {
         head.push(`<link rel="alternate" type="text/markdown" href="${esc(canonical)}" title="Markdown version" />`);
         head.push(`<script type="application/ld+json">${JSON.stringify(jsonLd(base, path, page)).replace(/</g, '\\u003c')}</script>`);
     }
-    // Paginile de cont / dispecerat / șoferi și 404: fără indexare
-    if (kind !== 'public') head.push('<meta name="robots" content="noindex" />');
-    // Paginile publice: Google poate arăta imaginea mare și fragmente întregi în rezultate
-    else head.push('<meta name="robots" content="max-image-preview:large, max-snippet:-1, max-video-preview:-1" />');
+    // Subdomeniul app. nu se indexează (site-ul principal reloqmove.com e cel care se clasează în Google);
+    // „follow” păstrează linkurile spre site-ul principal. Același lucru e trimis și ca X-Robots-Tag (server.js).
+    head.push('<meta name="robots" content="noindex, follow" />');
     head.push(`<link rel="help" type="text/plain" href="/llms.txt" />`);
 
     let html = template;
@@ -472,21 +471,19 @@ export function renderMarkdown({ base, path, kind }) {
 
 /* ----------------------------------------------------------- robots / sitemap / llms.txt ----------------------------------------------------------- */
 
-export function robotsTxt(base) {
+export function robotsTxt() {
     return [
         '# RELOQ Moving Services',
         '# Content-Signal: search = may be indexed for search; ai-input = may be used to answer questions (RAG / grounding);',
         '# ai-train = may not be used to train AI models.',
         'User-agent: *',
-        'Content-Signal: search=yes, ai-input=yes, ai-train=no',
+        'Content-Signal: search=no, ai-input=no, ai-train=no',
         'Allow: /',
         'Disallow: /api/',
         'Disallow: /admin',
         'Disallow: /driver',
         'Disallow: /job/',
         'Disallow: /account',
-        '',
-        `Sitemap: ${base}/sitemap.xml`,
         ''
     ].join('\n');
 }
@@ -565,7 +562,6 @@ export function llmsTxt(base) {
         `- [MCP server card](${base}/.well-known/mcp/server-card.json): read-only tools — company info, pricing, free arrival windows, price estimate`,
         `- [MCP endpoint](${base}/mcp): Streamable HTTP (JSON-RPC over POST)`,
         `- Markdown: request any page above with \`Accept: text/markdown\``,
-        `- [Sitemap](${base}/sitemap.xml)`,
         ''
     ].join('\n');
 }
