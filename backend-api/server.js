@@ -47,7 +47,7 @@ app.use(
                     // Google Ads (gtag.js) — doar pe paginile pentru clienți
                     'https://*.googletagmanager.com',
                     'https://*.googleadservices.com',
-                    'https://*.g.doubleclick.net',
+                    'https://*.doubleclick.net',
                     'https://*.google.com'
                 ],
                 'style-src': ["'self'", "'unsafe-inline'"],
@@ -75,7 +75,7 @@ app.use(
                     'https://*.stripe.network',
                     // Google Ads (lista oficială Google pentru CSP)
                     'https://*.googletagmanager.com',
-                    'https://*.g.doubleclick.net',
+                    'https://*.doubleclick.net', // ad.doubleclick.net/ccm/collect, googleads.g.doubleclick.net …
                     'https://*.googleadservices.com',
                     'https://*.google.com',
                     'https://pagead2.googlesyndication.com',
@@ -92,8 +92,7 @@ app.use(
                     'https://m.stripe.network',
                     'https://*.stripe.network',
                     // Google Ads
-                    'https://td.doubleclick.net',
-                    'https://bid.g.doubleclick.net',
+                    'https://*.doubleclick.net',
                     'https://*.googletagmanager.com',
                     'https://www.google.com'
                 ]
