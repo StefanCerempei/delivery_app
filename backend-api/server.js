@@ -45,10 +45,10 @@ app.use(
                     'https://www.paypal.com',
                     'https://*.paypal.com',
                     // Google Ads (gtag.js) — doar pe paginile pentru clienți
-                    'https://www.googletagmanager.com',
-                    'https://www.googleadservices.com',
-                    'https://googleads.g.doubleclick.net',
-                    'https://www.google.com'
+                    'https://*.googletagmanager.com',
+                    'https://*.googleadservices.com',
+                    'https://*.g.doubleclick.net',
+                    'https://*.google.com'
                 ],
                 'style-src': ["'self'", "'unsafe-inline'"],
                 'font-src': ["'self'"], // fonturile sunt găzduite local, nu de pe Google
@@ -60,10 +60,8 @@ app.use(
                     'https://tile.openstreetmap.org',
                     'https://*.paypal.com',
                     'https://*.paypalobjects.com',
-                    'https://www.googletagmanager.com',
-                    'https://googleads.g.doubleclick.net',
-                    'https://www.googleadservices.com',
-                    'https://www.google.com'
+                    // pixelii Google Ads (inclusiv domeniile de țară google.ro, google.de …)
+                    'https:'
                 ],
                 'connect-src': [
                     "'self'",
@@ -73,10 +71,14 @@ app.use(
                     'https://api.stripe.com',
                     'https://*.stripe.com',
                     'https://*.paypal.com',
-                    'https://www.googletagmanager.com',
-                    'https://googleads.g.doubleclick.net',
-                    'https://www.googleadservices.com',
-                    'https://www.google.com',
+                    // Stripe: semnalele antifraudă
+                    'https://*.stripe.network',
+                    // Google Ads (lista oficială Google pentru CSP)
+                    'https://*.googletagmanager.com',
+                    'https://*.g.doubleclick.net',
+                    'https://*.googleadservices.com',
+                    'https://*.google.com',
+                    'https://pagead2.googlesyndication.com',
                     'https://*.google-analytics.com',
                     'https://*.analytics.google.com'
                 ],
@@ -86,8 +88,14 @@ app.use(
                     'https://*.js.stripe.com',
                     'https://hooks.stripe.com',
                     'https://*.paypal.com',
+                    // Stripe: iframe-ul antifraudă
+                    'https://m.stripe.network',
+                    'https://*.stripe.network',
+                    // Google Ads
                     'https://td.doubleclick.net',
-                    'https://www.googletagmanager.com'
+                    'https://bid.g.doubleclick.net',
+                    'https://*.googletagmanager.com',
+                    'https://www.google.com'
                 ]
             }
         },

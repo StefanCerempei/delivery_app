@@ -290,6 +290,10 @@ textarea {
     color: var(--muted) !important;
 }
 
+/* Plăcile OpenStreetMap n-au variantă HD (retina); object-fit: cover arată identic (pătrat în pătrat)
+   și le scoate din auditul Lighthouse „Serves images with low resolution”, care nu le poate repara. */
+.leaflet-tile { object-fit: cover; }
+
 /* Hartă deschisă, estompată și ușor întunecată, ca să nu bată peste panoul închis */
 .leaflet-tile-pane {
     filter: grayscale(30%) brightness(86%) contrast(95%) saturate(72%);
