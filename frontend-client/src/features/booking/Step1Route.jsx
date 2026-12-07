@@ -205,7 +205,8 @@ const Step1Route = () => {
 
             <TrustBadges />
             {tried && !isReady && <MissingList items={missing} />}
-            <div className="step-footer">
+            {/* Până sunt gata adresele bara de jos stă în pagină (nu acoperă insignele de sub adrese) */}
+            <div className={`step-footer ${isReady ? '' : 'step-footer-static'}`}>
                 <Button onClick={handleContinue} disabled={anyOutside}>
                     {anyOutside
                         ? 'Address outside our service area'

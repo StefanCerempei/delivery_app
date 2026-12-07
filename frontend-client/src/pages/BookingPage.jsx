@@ -61,7 +61,7 @@ const BookingPage = () => {
     };
 
     return (
-        <div className={`booking-layout ${pinMode ? 'pin-active' : ''} ${currentStep > 1 || completedOrder ? 'past-route' : ''}`}>
+        <main className={`booking-layout ${pinMode ? 'pin-active' : ''} ${currentStep > 1 || completedOrder ? 'past-route' : ''}`}>
             {/* Pe telefon harta se mărește (~75% din ecran) cât timp clientul pune pinul */}
             <div className={`map-container ${pinMode ? 'pin-mode' : ''}`}>
                 <MapPreview />
@@ -73,7 +73,7 @@ const BookingPage = () => {
                     <Suspense fallback={null}>{renderStep()}</Suspense>
                 </div>
             </aside>
-        </div>
+        </main>
     );
 };
 

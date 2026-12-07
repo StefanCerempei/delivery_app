@@ -2772,3 +2772,6 @@ html, body { overscroll-behavior-y: none; }
         background-size: 1024px 640px;
     }
 }
+
+/* Pasul 1, înainte de adrese: butonul stă în pagină, sub insigne (nu peste ele) */
+.step-footer.step-footer-static { position: static; }

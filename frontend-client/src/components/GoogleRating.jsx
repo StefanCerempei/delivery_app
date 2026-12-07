@@ -8,7 +8,7 @@ const GoogleRating = ({ extra = null, className = '' }) => (
         href={COMPANY.googleReviewsUrl}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={`Rated ${COMPANY.googleRating.toFixed(1)} out of 5 from ${COMPANY.googleReviewCount} Google reviews`}
+        aria-label={`${COMPANY.googleRating.toFixed(1)} · ${COMPANY.googleReviewCount} Google reviews${extra ? ` · ${extra}` : ''} (rated ${COMPANY.googleRating.toFixed(1)} out of 5)`}
     >
         <span className="google-rating-stars" aria-hidden="true">
             ★★★★★
