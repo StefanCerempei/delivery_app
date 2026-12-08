@@ -33,8 +33,8 @@ const STATUS_ORDER = ['pending_payment', 'paid', 'confirmed', 'en_route', 'compl
 // Comenzile care contează ca venit confirmat (nu cele neplătite sau anulate).
 const REVENUE_STATUSES = ['confirmed', 'paid', 'en_route', 'completed'];
 
-const fmtDate = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-const fmtDateTime = (iso) => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+const fmtDate = (iso) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' });
+const fmtDateTime = (iso) => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'America/New_York' });
 
 const StatusBadge = ({ status }) => (
     <span className={`status-badge ${status}`}>{STATUS_LABELS[status] || status}</span>

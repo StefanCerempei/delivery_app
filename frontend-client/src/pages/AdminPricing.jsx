@@ -20,7 +20,7 @@ const toForm = (p) => ({
 
 const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const usd = (v) => `$${(Math.round(v * 100) / 100).toFixed(2)}`;
-const fmtWhen = (iso) => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+const fmtWhen = (iso) => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
 
 // Exemplul din preview: Ashland → Boston (81 min de condus garaj ↔ adrese, 28.8 mile, 67 min de lucru → 70 facturate)
 const EX = { driveMins: 81, miles: 28.8, laborMins: 70 };

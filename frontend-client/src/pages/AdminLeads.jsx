@@ -10,7 +10,7 @@ const ago = (iso) => {
     if (h < 48) return `${h} h ago`;
     return `${Math.round(h / 24)} days ago`;
 };
-const fmtWhen = (iso) => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const fmtWhen = (iso) => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
 
 /** Rezervări neterminate: clienți care au văzut prețul și au ajuns la plată, dar n-au plătit. */
 const AdminLeads = ({ isOwner, onOpenCustomer }) => {

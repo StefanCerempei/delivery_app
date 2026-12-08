@@ -6,7 +6,7 @@ import { STATUS_LABELS } from './AdminDashboard';
 import { TaskList } from './AdminTasks';
 
 const SUGGESTED_TAGS = ['VIP', 'Repeat', 'Commercial', 'Realtor', 'Senior', 'Piano / special items', 'Problem', 'Do not book'];
-const fmtDate = (iso) => (iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—');
+const fmtDate = (iso) => (iso ? new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'America/New_York' }) : '—');
 const initials = (name = '') =>
     name
         .split(/\s+/)

@@ -9,7 +9,7 @@ import PaymentMethodPicker from '../components/PaymentMethodPicker';
 import { stripePromise, stripeAppearance } from '../utils/stripe';
 import './DriverJob.css';
 
-const fmtTime = (iso) => (iso ? new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : null);
+const fmtTime = (iso) => (iso ? new Date(iso).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' }) : null);
 
 /** Faza jobului pentru șofer: before → on the way → timer (running / paused) → done. */
 function phase(job) {

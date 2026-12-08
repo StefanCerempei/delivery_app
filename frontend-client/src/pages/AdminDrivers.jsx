@@ -316,7 +316,7 @@ const AdminDrivers = ({ drivers, setDrivers, loading, search, onError }) => {
                                                 {!d.hasPassword
                                                     ? 'Panel: no password yet'
                                                     : d.lastLoginAt
-                                                      ? `Panel: last login ${new Date(d.lastLoginAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
+                                                      ? `Panel: last login ${new Date(d.lastLoginAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/New_York' })}`
                                                       : 'Panel: password set, not logged in yet'}
                                             </small>
                                         </div>

@@ -24,7 +24,7 @@ const Row = ({ label, children }) => (
 // Șoferul primește emailul cu jobul doar când comanda e confirmată / pe drum.
 const DRIVER_NOTIFY_STATUSES = ['confirmed', 'en_route'];
 
-const fmtWhen = (iso) => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+const fmtWhen = (iso) => new Date(iso).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/New_York' });
 
 /** Lista de șoferi activi (+ cel deja alocat, chiar dacă între timp a fost arhivat). */
 const DriverSelect = ({ drivers, value, onChange, current, disabled }) => {
@@ -664,7 +664,7 @@ const AdminOrderDetail = () => {
             <div className="record-header">
                 <div>
                     <h1>{order.id}</h1>
-                    <span className="record-sub">Created {new Date(order.createdAt).toLocaleString('en-US')}</span>
+                    <span className="record-sub">Created {new Date(order.createdAt).toLocaleString('en-US', { timeZone: 'America/New_York' })}</span>
                 </div>
                 <div className="record-header-right">
                     <span className={`status-badge ${order.status}`}>{STATUS_LABELS[order.status] || order.status}</span>
@@ -865,7 +865,7 @@ const AdminOrderDetail = () => {
                     <h3>Schedule</h3>
                     <Row label="Window">{order.scheduleText}</Row>
                     <Row label="Distance">{order.routeInfo?.distanceMiles} mi · ~{order.routeInfo?.durationMins} min</Row>
-                    <Row label="Updated">{new Date(order.updatedAt).toLocaleString('en-US')}</Row>
+                    <Row label="Updated">{new Date(order.updatedAt).toLocaleString('en-US', { timeZone: 'America/New_York' })}</Row>
                 </div>
 
                 <div className="admin-card">
