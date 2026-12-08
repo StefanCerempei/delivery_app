@@ -22,11 +22,20 @@ const port = Number(process.env.SMTP_PORT) || 465;
 
 export const mailEnabled = Boolean(host && user && pass);
 
+function notifyRecipients() {
+    const keys = Object.keys(process.env)
+        .filter((k) => /^ORDER_NOTIFY_EMAIL(_\d+)?$/.test(k))
+        .sort((a, b) => (Number(a.split('_')[3]) || 1) - (Number(b.split('_')[3]) || 1));
+    const list = [...new Set(keys.flatMap((k) => process.env[k].split(/[\s,;]+/)).map((a) => a.trim()).filter((a) => a.includes('@')))];
+    return list.length ? list.join(', ') : user || null;
+}
+
 export const mailSettings = {
     from: process.env.MAIL_FROM?.trim() || (user ? `RELOQ Moving Services <${user}>` : null),
     replyTo: process.env.MAIL_REPLY_TO?.trim() || null,
-    // Unde ajung alertele de comandă nouă (dispecerat). Mai multe adrese: separate prin virgulă.
-    notifyTo: process.env.ORDER_NOTIFY_EMAIL?.trim() || user || null,
+    // Unde ajung alertele de comandă nouă (dispecerat): ORDER_NOTIFY_EMAIL, plus ORDER_NOTIFY_EMAIL_2, _3…
+    // (Hostinger nu acceptă mai multe adrese într-o singură variabilă). Merg și adrese separate prin virgulă / spațiu.
+    notifyTo: notifyRecipients(),
     // Adresa publică a aplicației, pentru linkurile din emailuri
     appUrl: (process.env.APP_URL?.trim() || '').replace(/\/$/, '')
 };
