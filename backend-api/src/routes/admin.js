@@ -948,42 +948,88 @@ router.post('/orders', async (req, res) => {
 
 /**
  * POST /admin/orders/:code/quote — „Special Item Moving”: după apel, dispecerul pune prețul fix (și vehiculul)
- * și trimite clientului linkul de plată. { amount: 450, vehicle?: 'large_truck', send?: true }
+ * și alege cum plătește clientul: { amount: 450, vehicle?: 'large_truck', payment: 'link' | 'cash' | 'after' }
+ * · link  = email cu linkul de plată; comanda se confirmă automat după plată
+ * · cash  = comanda se confirmă acum; prețul se încasează cash în ziua mutării
+ * · after = comanda se confirmă acum; prețul se plătește după job (link / cash / cec, marcat din dispecerat)
  * Se poate repeta cât timp nu e plătit (ex. prețul s-a schimbat): linkul vechi se anulează.
  */
+const SPECIAL_PAYMENTS = ['link', 'cash', 'after'];
 router.post('/orders/:code/quote', async (req, res) => {
     const amount = Math.round(Number(req.body?.amount) * 100);
     if (!Number.isFinite(amount) || amount < 100 || amount > 5000000) return res.status(400).json({ error: 'Enter a fixed price between $1 and $50,000.' });
     const vehicle = req.body?.vehicle;
     if (vehicle !== undefined && !(vehicle in VEHICLES)) return res.status(400).json({ error: 'Pick a valid vehicle.' });
-    const [[row]] = await pool.query('SELECT id, code, status, special_request, special_quote_cents, checkout_session_id, paid_at FROM orders WHERE code = ?', [req.params.code]);
+    const payment = req.body?.payment || 'link';
+    if (!SPECIAL_PAYMENTS.includes(payment)) return res.status(400).json({ error: 'Pick how the customer will pay.' });
+    const [[row]] = await pool.query(
+        'SELECT id, code, status, special_request, special_quote_cents, special_payment, checkout_session_id, paid_at, driver_id, driver_notified_at FROM orders WHERE code = ?',
+        [req.params.code]
+    );
     if (!row) return res.status(404).json({ error: 'Order not found.' });
     if (!Number(row.special_request)) return res.status(409).json({ error: 'This is not a special item request.' });
-    if (row.status !== 'pending_payment' || row.paid_at) return res.status(409).json({ error: 'This request is already paid or closed.' });
+    if (row.paid_at || !['pending_payment', 'confirmed'].includes(row.status)) return res.status(409).json({ error: 'This request is already paid or closed.' });
+    if (payment === 'link' && !stripe) return res.status(400).json({ error: 'Online payments are not enabled, so a payment link can’t be sent.' });
 
     // Prețul s-a schimbat: linkul vechi (cu suma veche) nu mai trebuie să poată fi plătit
     if (row.checkout_session_id && stripe) await stripe.checkout.sessions.expire(row.checkout_session_id).catch(() => {});
+    const status = payment === 'link' ? 'pending_payment' : 'confirmed';
     await pool.query(
         `UPDATE orders SET special_quote_cents = ?, total_cents = ?, special_quoted_at = UTC_TIMESTAMP(), vehicle = COALESCE(?, vehicle),
-                checkout_session_id = NULL, payment_link_url = NULL, payment_link_expires_at = NULL
+                special_payment = ?, status = ?, checkout_session_id = NULL, payment_link_url = NULL, payment_link_expires_at = NULL
          WHERE id = ?`,
-        [amount, amount, vehicle || null, row.id]
+        [amount, amount, vehicle || null, payment, status, row.id]
     );
     await logChanges(
         row.id,
         [
             { field: 'special_quote_cents', oldValue: row.special_quote_cents, newValue: amount },
+            ...(row.special_payment !== payment ? [{ field: 'special_payment', oldValue: row.special_payment, newValue: payment }] : []),
+            ...(row.status !== status ? [{ field: 'status', oldValue: row.status, newValue: status }] : []),
             ...(vehicle ? [{ field: 'vehicle', oldValue: null, newValue: vehicle }] : [])
         ],
         { actor: req.user, reason: 'Fixed price for special item move' }
     );
 
-    if (req.body?.send === false) return res.json({ order: await loadOrder(req.params.code), paymentLink: null });
-    const link = await createPaymentLink(row.id, { base: `${req.protocol}://${req.get('host')}` });
-    if (link.error) return res.status(link.status).json({ error: link.error, order: await loadOrder(req.params.code) });
-    const order = await loadOrder(req.params.code);
-    const sent = await waitForMail(notifyPaymentLink(order, link.url, link.expiresAt));
-    res.json({ order, paymentLink: link, emailed: sent !== false });
+    if (payment === 'link') {
+        const link = await createPaymentLink(row.id, { base: `${req.protocol}://${req.get('host')}` });
+        if (link.error) return res.status(link.status).json({ error: link.error, order: await loadOrder(req.params.code) });
+        const order = await loadOrder(req.params.code);
+        const sent = await waitForMail(notifyPaymentLink(order, link.url, link.expiresAt));
+        return res.json({ order, paymentLink: link, emailed: sent !== false });
+    }
+
+    // Cash / după job: comanda e confirmată acum — clientul primește confirmarea, șoferul alocat primește jobul
+    let order = await loadOrder(req.params.code);
+    const sent = await waitForMail(notifyOrderConfirmed(order));
+    if (order.driver && !order.driver.notifiedAt) {
+        const { mails, driverNotified } = await sendDriverEmails({ driver: null, status: 'new' }, order);
+        await waitForMail(Promise.all(mails));
+        if (driverNotified) order = await loadOrder(req.params.code);
+    }
+    res.json({ order, paymentLink: null, emailed: sent !== false });
+});
+
+/**
+ * POST /admin/orders/:code/special-paid — prețul fix al unei cereri speciale a fost încasat (cash / cec / altfel).
+ * { method: 'cash' | 'check' | 'offline' }. Dacă jobul e terminat, pleacă chitanța finală.
+ */
+router.post('/orders/:code/special-paid', async (req, res) => {
+    const method = ['cash', 'check', 'offline'].includes(req.body?.method) ? req.body.method : null;
+    if (!method) return res.status(400).json({ error: 'Pick how the customer paid.' });
+    const [[row]] = await pool.query('SELECT id, code, status, special_request, paid_at, checkout_session_id FROM orders WHERE code = ?', [req.params.code]);
+    if (!row) return res.status(404).json({ error: 'Order not found.' });
+    if (!Number(row.special_request)) return res.status(409).json({ error: 'This is not a special item request.' });
+    if (row.paid_at) return res.status(409).json({ error: 'This order is already paid.' });
+    if (row.status === 'cancelled' || row.status === 'pending_payment') return res.status(409).json({ error: 'Set the fixed price and confirm the order first.' });
+    if (row.checkout_session_id && stripe) await stripe.checkout.sessions.expire(row.checkout_session_id).catch(() => {});
+    await pool.query(
+        'UPDATE orders SET paid_at = UTC_TIMESTAMP(), payment_method = ?, checkout_session_id = NULL, payment_link_url = NULL, payment_link_expires_at = NULL WHERE id = ? AND paid_at IS NULL',
+        [method, row.id]
+    );
+    await logChanges(row.id, [{ field: 'paid', oldValue: null, newValue: method }], { actor: req.user, reason: 'Special item move paid' });
+    if (row.status === 'completed') await sendFinalReceipts(row.code);
+    res.json({ order: await loadOrder(req.params.code) });
 });
 
 /* ---------- Lista de obiecte speciale (Pricing → Special items) ---------- */

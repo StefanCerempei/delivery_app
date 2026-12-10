@@ -47,7 +47,13 @@ export function specialBadgeText(order) {
 }
 export const SpecialBadge = ({ order }) => {
     const text = specialBadgeText(order);
-    if (!text) return order?.special ? <span className="special-badge-admin done">SPECIAL</span> : null;
+    if (!text) {
+        const sp = order?.special;
+        if (!sp) return null;
+        // Confirmată, dar prețul fix încă neîncasat (cash în ziua mutării / după job)
+        const due = !sp.paid && order.status !== 'cancelled' ? { cash: 'SPECIAL · CASH DUE', after: 'SPECIAL · PAY AFTER JOB' }[sp.payment] : null;
+        return <span className={`special-badge-admin ${due ? 'quoted' : 'done'}`}>{due || 'SPECIAL'}</span>;
+    }
     return <span className={`special-badge-admin ${order.special.quoted ? 'quoted' : ''}`}>{text}</span>;
 };
 

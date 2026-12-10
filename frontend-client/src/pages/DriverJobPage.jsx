@@ -343,7 +343,14 @@ const DriverJobPage = () => {
                 <div className="job-card job-special">
                     <span className="job-label">Special item move · fixed price</span>
                     <strong>{job.special.items.join(', ')}</strong>
-                    <span className="job-muted">Labor is included in the fixed price — nothing to collect from the customer. Bring the right equipment.</span>
+                    {job.special.collectCash != null ? (
+                        <span className="job-collect">Collect ${Number(job.special.collectCash).toFixed(2)} in cash from the customer.</span>
+                    ) : job.special.payAfter ? (
+                        <span className="job-muted">The customer pays the fixed price after the job — dispatch takes care of it.</span>
+                    ) : (
+                        <span className="job-muted">Already paid — nothing to collect.</span>
+                    )}
+                    <span className="job-muted">Labor is included in the fixed price. Bring the right equipment.</span>
                 </div>
             )}
 

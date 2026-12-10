@@ -14,13 +14,15 @@ const appBase = (fallback) => mailSettings.appUrl || fallback || '';
 export async function createPaymentLink(orderId, { base } = {}) {
     if (!stripe) return { error: 'Online payments are not enabled.', status: 400 };
     const [[row]] = await pool.query(
-        `SELECT o.id, o.code, o.status, o.total_cents, o.currency, o.vehicle, o.schedule_label, o.user_id, o.special_request,
+        `SELECT o.id, o.code, o.status, o.total_cents, o.currency, o.vehicle, o.schedule_label, o.user_id, o.special_request, o.paid_at,
                 o.checkout_session_id, o.payment_link_url, o.payment_link_expires_at, u.email, u.stripe_customer_id
          FROM orders o JOIN users u ON u.id = o.user_id WHERE o.id = ?`,
         [orderId]
     );
     if (!row) return { error: 'Order not found.', status: 404 };
-    if (row.status !== 'pending_payment') return { error: 'This order is not waiting for payment.', status: 409 };
+    // Cererile speciale confirmate cu plata cash / după job pot primi linkul și mai târziu (cât timp nu sunt plătite)
+    const specialUnpaid = Number(row.special_request) === 1 && !row.paid_at && ['confirmed', 'en_route', 'completed'].includes(row.status);
+    if (row.status !== 'pending_payment' && !specialUnpaid) return { error: 'This order is not waiting for payment.', status: 409 };
 
     // Linkul existent e încă valabil (mai mult de o oră): îl refolosim
     if (row.payment_link_url && row.payment_link_expires_at && new Date(row.payment_link_expires_at).getTime() - Date.now() > 3600e3) {

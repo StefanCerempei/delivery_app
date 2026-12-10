@@ -400,32 +400,57 @@ const PaymentLinkBox = ({ order, onUpdated }) => {
  * „Special Item Moving”: dispecerul sună clientul, pune prețul fix (+ vehiculul) și trimite linkul de plată.
  * Prețul fix include echipa, echipamentul și transportul — fără manoperă pe minut.
  */
+const SPECIAL_PAY_OPTIONS = [
+    { id: 'link', label: 'Send payment link', hint: 'Emails a secure link. The order is confirmed automatically after payment.' },
+    { id: 'cash', label: 'Will pay cash', hint: 'Confirms the order now. The crew collects the fixed price in cash on moving day.' },
+    { id: 'after', label: 'Will pay after the job', hint: 'Confirms the order now. Collect after the job (payment link, cash or check).' }
+];
+const SPECIAL_PAY_TEXT = { link: 'Payment link', cash: 'Cash on moving day', after: 'After the job' };
+
 const SpecialQuoteCard = ({ order, onUpdated }) => {
     const sp = order.special;
     const [amount, setAmount] = useState(sp.quoteAmount != null ? String(sp.quoteAmount) : '');
     const [vehicle, setVehicle] = useState(order.vehicle?.id || 'large_truck');
-    const [busy, setBusy] = useState(false);
+    const [payment, setPayment] = useState(sp.payment || 'link');
+    const [busy, setBusy] = useState(null);
     const [msg, setMsg] = useState('');
     const [err, setErr] = useState('');
-    const waiting = order.status === 'pending_payment';
-    const submit = async (e) => {
-        e.preventDefault();
+    const [editQuote, setEditQuote] = useState(false);
+    // Prețul se poate (re)stabili cât timp nu e plătit și jobul n-a pornit
+    const canQuote = !sp.paid && ['pending_payment', 'confirmed'].includes(order.status);
+    const unpaidConfirmed = sp.quoted && !sp.paid && ['confirmed', 'en_route', 'completed'].includes(order.status);
+    const run = async (key, fn, ok) => {
         setErr('');
         setMsg('');
-        const value = Number(String(amount).replace(/[$,\s]/g, ''));
-        if (!Number.isFinite(value) || value < 1) return setErr('Enter the fixed price in dollars, e.g. 650.');
-        setBusy(true);
+        setBusy(key);
         try {
-            const res = await api.adminQuote(order.id, { amount: value, vehicle, send: true });
+            const res = await fn();
             onUpdated(res.order);
-            setMsg(res.emailed ? `Fixed price saved — payment link emailed to ${order.customer?.email}.` : 'Fixed price saved and payment link created. Copy it below and text it to the customer.');
+            setMsg(typeof ok === 'function' ? ok(res) : ok);
         } catch (e2) {
             if (e2.data?.order) onUpdated(e2.data.order);
             setErr(e2.message);
         } finally {
-            setBusy(false);
+            setBusy(null);
         }
     };
+    const submit = (e) => {
+        e.preventDefault();
+        const value = Number(String(amount).replace(/[$,\s]/g, ''));
+        if (!Number.isFinite(value) || value < 1) return setErr('Enter the fixed price in dollars, e.g. 650.');
+        setEditQuote(false);
+        run('quote', () => api.adminQuote(order.id, { amount: value, vehicle, payment }), (res) =>
+            payment === 'link'
+                ? res.emailed
+                    ? `Fixed price saved — payment link emailed to ${order.customer?.email}.`
+                    : 'Fixed price saved and payment link created. Copy it below and text it to the customer.'
+                : `Order confirmed — ${SPECIAL_PAY_TEXT[payment].toLowerCase()}. Confirmation emailed to the customer.`
+        );
+    };
+    const markPaid = (method) =>
+        window.confirm(`Mark ${formatMoney(order.totalAmount)} as paid (${method})?`) &&
+        run(method, () => api.adminSpecialPaid(order.id, method), 'Marked as paid.');
+    const choice = SPECIAL_PAY_OPTIONS.find((o) => o.id === payment);
     return (
         <div className="admin-card special-card">
             <div className="special-card-head">
@@ -444,11 +469,39 @@ const SpecialQuoteCard = ({ order, onUpdated }) => {
                       ? 'None yet — the customer asked to send them by text'
                       : 'None'}
             </Row>
-            {waiting ? (
+            {sp.quoted && (
+                <Row label="Fixed price">
+                    {formatMoney(sp.quoteAmount)} · {SPECIAL_PAY_TEXT[sp.payment] || 'Payment link'} · {sp.paid ? 'Paid' : 'Not paid yet'}
+                </Row>
+            )}
+
+            {unpaidConfirmed && (
+                <div className="special-collect">
+                    <span className="crm-field-label">Collect the fixed price</span>
+                    <div className="record-actions-row">
+                        <button className="crm-primary-btn" disabled={busy !== null} onClick={() => markPaid('cash')}>
+                            {busy === 'cash' ? 'Saving…' : 'Mark paid — cash'}
+                        </button>
+                        <button className="crm-ghost-btn" disabled={busy !== null} onClick={() => markPaid('check')}>
+                            {busy === 'check' ? 'Saving…' : 'Mark paid — check'}
+                        </button>
+                    </div>
+                    <PaymentLinkBox order={order} onUpdated={onUpdated} />
+                </div>
+            )}
+
+            {canQuote && order.status === 'confirmed' && !editQuote && (
+                <div className="record-actions-row">
+                    <button className="crm-link-btn" onClick={() => setEditQuote(true)}>
+                        Change price or payment
+                    </button>
+                </div>
+            )}
+            {canQuote && (order.status === 'pending_payment' || editQuote) && (
                 <form className="special-quote-form" onSubmit={submit}>
                     <p className="record-sub">
                         Call the customer, agree on the fixed price (crew + equipment + transportation, no per-minute labor), the vehicle and
-                        the time. Change the date in “Edit order” if needed. Saving sends the payment link by email.
+                        the time. Change the date in “Edit order” if needed.
                     </p>
                     <div className="special-quote-row">
                         <label>
@@ -466,16 +519,40 @@ const SpecialQuoteCard = ({ order, onUpdated }) => {
                             </select>
                         </label>
                     </div>
-                    <button className="crm-primary-btn" disabled={busy}>
-                        {busy ? 'Saving…' : sp.quoted ? 'Update price & email new link' : 'Save price & email payment link'}
+                    <div className="special-pay-options" role="radiogroup" aria-label="How will the customer pay?">
+                        <span className="crm-field-label">How will the customer pay?</span>
+                        <div className="special-pay-grid">
+                            {SPECIAL_PAY_OPTIONS.map((o) => (
+                                <button
+                                    type="button"
+                                    key={o.id}
+                                    role="radio"
+                                    aria-checked={payment === o.id}
+                                    className={`special-pay-option ${payment === o.id ? 'active' : ''}`}
+                                    onClick={() => setPayment(o.id)}
+                                >
+                                    {o.label}
+                                </button>
+                            ))}
+                        </div>
+                        <small className="record-line-detail">{choice.hint}</small>
+                    </div>
+                    <button className="crm-primary-btn" disabled={busy !== null}>
+                        {busy === 'quote'
+                            ? 'Saving…'
+                            : payment === 'link'
+                              ? sp.quoted && sp.payment === 'link'
+                                  ? 'Update price & email new link'
+                                  : 'Save price & email payment link'
+                              : sp.quoted && sp.payment === payment
+                                ? 'Update price'
+                                : 'Save price & confirm order'}
                     </button>
-                    {msg && <p className="driver-msg">{msg}</p>}
-                    {err && <p className="form-inline-error">{err}</p>}
-                    {sp.quoted && <PaymentLinkBox order={order} onUpdated={onUpdated} />}
+                    {sp.quoted && sp.payment === 'link' && order.status === 'pending_payment' && <PaymentLinkBox order={order} onUpdated={onUpdated} />}
                 </form>
-            ) : (
-                <Row label="Fixed price">{sp.quoteAmount != null ? `${formatMoney(sp.quoteAmount)} · labor included` : '—'}</Row>
             )}
+            {msg && <p className="driver-msg">{msg}</p>}
+            {err && <p className="form-inline-error">{err}</p>}
         </div>
     );
 };

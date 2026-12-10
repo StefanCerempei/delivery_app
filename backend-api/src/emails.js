@@ -32,7 +32,15 @@ function laborNote(order) {
 
 /** „PayPal” / „card •••• 4242” / „card”. */
 const paidWith = (o) =>
-    o.paymentMethod === 'paypal' ? 'PayPal' : o.paymentMethod === 'offline' ? 'paid to RELOQ' : `card${o.cardLast4 ? ` •••• ${o.cardLast4}` : ''}`;
+    o.paymentMethod === 'paypal'
+        ? 'PayPal'
+        : o.paymentMethod === 'offline'
+          ? 'paid to RELOQ'
+          : o.paymentMethod === 'cash'
+            ? 'cash'
+            : o.paymentMethod === 'check'
+              ? 'check'
+              : `card${o.cardLast4 ? ` •••• ${o.cardLast4}` : ''}`;
 const money2 = (n) => `$${Number(n || 0).toFixed(2)}`;
 const money = (n) => `$${Number(n || 0).toFixed(Number(n) % 1 === 0 ? 0 : 2)}`;
 const link = (path) => (mailSettings.appUrl ? `${mailSettings.appUrl}${path}` : null);
@@ -117,7 +125,16 @@ function orderRows(order, { forDispatcher = false } = {}) {
         order.paidOnline
             ? ['Paid at booking', `${money2(order.totalAmount)} (${paidWith(order)})`]
             : order.special
-              ? ['Price', order.special.quoted ? `${money2(order.totalAmount)} fixed price` : 'Fixed price — we will call you to set it']
+              ? [
+                    'Price',
+                    !order.special.quoted
+                        ? 'Fixed price — we will call you to set it'
+                        : order.special.payment === 'cash'
+                          ? `${money2(order.totalAmount)} fixed price — pay in cash on the day of the move`
+                          : order.special.payment === 'after'
+                            ? `${money2(order.totalAmount)} fixed price — pay after the job`
+                            : `${money2(order.totalAmount)} fixed price`
+                ]
               : ['Due', `${money2(order.totalAmount)} (${order.createdBy ? 'booking price — RELOQ will collect it before your move' : 'pay after the job'})`],
         order.special
             ? ['Labor', 'Included in the fixed price']

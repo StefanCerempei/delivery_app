@@ -89,6 +89,10 @@ const bookingMethod = (o) =>
         ? 'Not paid online'
         : o.paymentMethod === 'offline'
           ? 'Paid to RELOQ (cash / phone)'
+          : o.paymentMethod === 'cash'
+            ? 'Cash'
+            : o.paymentMethod === 'check'
+              ? 'Check'
           : o.paymentMethod === 'paypal'
             ? 'PayPal'
             : `Card${o.cardLast4 ? ` •••• ${o.cardLast4}` : ''}`;

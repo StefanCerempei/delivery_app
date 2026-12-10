@@ -18,6 +18,20 @@ async function loadOrderDto(id) {
  * @param {{ method: 'stripe'|'paypal', last4?: string|null, paypalCaptureId?: string|null }} payment
  */
 export async function markOrderPaid(orderId, payment) {
+    // Cerere specială deja confirmată (plată cash / după job) plătită acum prin link: statusul rămâne
+    const [[before]] = await pool.query('SELECT status, special_request, paid_at FROM orders WHERE id = ?', [orderId]);
+    if (before && Number(before.special_request) && !before.paid_at && ['confirmed', 'en_route', 'completed'].includes(before.status)) {
+        const [late] = await pool.query(
+            `UPDATE orders SET paid_at = UTC_TIMESTAMP(), payment_method = ?, card_last4 = ?, paypal_capture_id = ? WHERE id = ? AND paid_at IS NULL`,
+            [payment.method, payment.last4 || null, payment.paypalCaptureId || null, orderId]
+        );
+        const paidNow = late.affectedRows === 1;
+        if (paidNow && before.status === 'completed') {
+            const { sendFinalReceipts } = await import('./receipts.js');
+            await sendFinalReceipts((await loadOrderDto(orderId)).id);
+        }
+        return { order: await loadOrderDto(orderId), justPaid: paidNow };
+    }
     const [result] = await pool.query(
         // Comenzile create de dispecer (created_by) sunt deja verificate: devin direct „confirmed”
         // La fel cererile „Special Item Moving”: prețul a fost stabilit la telefon cu dispecerul

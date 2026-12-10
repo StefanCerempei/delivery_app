@@ -53,7 +53,14 @@ const toJobDto = (o) => ({
     driver: { fullName: o.driver?.fullName || null },
     laborRate: o.price?.labor?.label || null,
     // Preț fix (Special Item Moving): manopera e inclusă, șoferul nu încasează nimic
-    special: o.special ? { items: o.special.items } : null,
+    special: o.special
+        ? {
+              items: o.special.items,
+              // Șoferul încasează cash doar când clientul a ales „cash” și nu a plătit încă
+              collectCash: o.special.payment === 'cash' && !o.special.paid ? o.totalAmount : null,
+              payAfter: o.special.payment === 'after' && !o.special.paid
+          }
+        : null,
     timeline: o.timeline,
     laborActual: o.laborActual,
     laborBilling: {

@@ -189,11 +189,14 @@ export function toOrderDto(row, { includeCustomer = false, includeDriver = false
                   quoted: row.special_quote_cents != null,
                   quoteAmount: row.special_quote_cents != null ? cents(row.special_quote_cents) : null,
                   quotedAt: row.special_quoted_at ? new Date(row.special_quoted_at).toISOString() : null,
-                  noPhotos: Boolean(Number(row.special_no_photos))
+                  noPhotos: Boolean(Number(row.special_no_photos)),
+                  // link · cash · after — cum plătește prețul fix (null = încă nestabilit)
+                  payment: row.special_payment || null,
+                  paid: Boolean(row.paid_at)
               }
             : null,
         paymentLink:
-            row.status === 'pending_payment' && row.payment_link_url
+            (row.status === 'pending_payment' || (Number(row.special_request) && !row.paid_at && row.status !== 'cancelled')) && row.payment_link_url
                 ? { url: row.payment_link_url, expiresAt: row.payment_link_expires_at ? new Date(row.payment_link_expires_at).toISOString() : null }
                 : null
     };

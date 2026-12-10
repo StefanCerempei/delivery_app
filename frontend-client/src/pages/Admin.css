@@ -1245,3 +1245,20 @@ a.crm-ghost-btn { display: inline-flex; align-items: center; text-decoration: no
 .special-items-editor .special-test-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .special-items-editor .special-test-row input { flex: 1 1 220px; }
 .special-card a { color: #fbbf24; font-weight: 600; }
+.special-pay-options { display: flex; flex-direction: column; gap: 6px; }
+.special-pay-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+@media (max-width: 640px) { .special-pay-grid { grid-template-columns: 1fr; } }
+.special-pay-option {
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-2);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+}
+.special-pay-option.active { border-color: #f59e0b; background-color: rgba(245, 158, 11, 0.14); color: #fcd34d; }
+.special-collect { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }

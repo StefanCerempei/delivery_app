@@ -67,7 +67,8 @@ export async function onJobCompleted(code) {
     if (Number(row.special_request)) {
         // Preț fix: nu se facturează timp; jobul e închis → chitanța finală și cererea de review
         await pool.query("UPDATE orders SET labor_status = 'included', labor_cents = 0 WHERE id = ? AND labor_status = 'none'", [row.id]);
-        await sendFinalReceipts(row.code);
+        // Plata cash / după job încă neîncasată: chitanța finală pleacă după ce dispecerul marchează plata
+        if (row.paid_at) await sendFinalReceipts(row.code);
         return;
     }
     const amount = laborCents(row);
