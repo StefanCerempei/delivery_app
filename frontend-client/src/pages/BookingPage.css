@@ -2824,3 +2824,15 @@ html, body { overscroll-behavior-y: none; }
 
 /* Pasul 1, înainte de adrese: butonul stă în pagină, sub insigne (nu peste ele) */
 .step-footer.step-footer-static { position: static; }
+
+/* Cererea specială la ultimul pas: mesaj informativ (nu eroare), cu spațiu față de restul */
+.special-notice {
+    margin: 4px 0 16px;
+    padding: 12px 14px;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    border-radius: var(--r-md, 12px);
+    background-color: rgba(245, 158, 11, 0.1);
+    color: #fcd34d;
+    font-size: 14px;
+    line-height: 1.5;
+}

@@ -67,7 +67,7 @@ export const api = {
     availability: (from, to, { quiet = false } = {}) => request(`/availability?from=${from}&to=${to}`, { quiet }),
     estimate: (pickup, dropoff) => request('/estimate', { method: 'POST', body: { pickup, dropoff } }),
     createOrder: (payload) => request('/orders', { method: 'POST', body: payload }),
-    specialCheck: (text, heavy) => request('/special-check', { method: 'POST', body: { text, heavy } }),
+    specialCheck: (text, heavy, ignore = []) => request('/special-check', { method: 'POST', body: { text, heavy, ignore } }),
     checkDiscount: (code) => request('/discounts/check', { method: 'POST', body: { code } }),
     adminDiscounts: () => request('/admin/discounts'),
     adminPricing: () => request('/admin/pricing'),

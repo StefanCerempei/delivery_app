@@ -51,7 +51,8 @@ const specialLimiter = rateLimit({ windowMs: 60 * 1000, limit: 120, standardHead
 /** POST /api/special-check — obiectele speciale din lista clientului / notițe (vezi specialItems.js). */
 router.post('/special-check', specialLimiter, async (req, res) => {
     const text = typeof req.body?.text === 'string' ? req.body.text.slice(0, 6000) : '';
-    res.json(await detectSpecialItems(text, { heavy: req.body?.heavy === true }));
+    const ignore = Array.isArray(req.body?.ignore) ? req.body.ignore.filter((x) => typeof x === 'string').map((x) => x.slice(0, 80)) : [];
+    res.json(await detectSpecialItems(text, { heavy: req.body?.heavy === true, ignore }));
 });
 
 /** POST /api/estimate — traseul și prețurile pentru toate vehiculele. */
@@ -194,7 +195,7 @@ router.post('/orders', requireVerifiedEmail, createLimiter, async (req, res) => 
     }
 
     // „Special Item Moving”: obiecte grele / delicate → cerere fără plată, prețul fix îl stabilește dispecerul
-    const detected = await detectSpecialItems(data.itemsDescription, { heavy: Boolean(data.special?.heavy) });
+    const detected = await detectSpecialItems(data.itemsDescription, { heavy: Boolean(data.special?.heavy), ignore: data.specialIgnore });
     if (detected.special && !data.special) {
         // Pagina clientului e mai veche / n-a prins detectarea: îl trimitem înapoi la cererea specială
         return res.status(409).json({

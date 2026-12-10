@@ -123,6 +123,8 @@ export const createOrderSchema = z.object({
     ),
     itemsDescription: z.string().trim().min(2, 'Please describe what we are moving.').max(2000),
     photosCount: z.number().int().min(0).max(5).default(0),
+    // Obiecte scoase de client din listă (notițele încă le pot pomeni): nu fac comanda specială
+    specialIgnore: z.array(z.string().trim().max(80)).max(20).optional(),
     discountCode: z.string().trim().max(40).optional(),
     // Specificația 11.2: clientul acceptă termenii și plata manoperei după job, la fiecare rezervare
     acceptTerms: z.literal(true, { error: 'Please accept the booking terms to continue.' })

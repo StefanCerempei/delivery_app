@@ -175,6 +175,7 @@ const Step5Pay = () => {
                 schedule,
                 itemsDescription: bookingData.itemsDescription,
                 photosCount: bookingData.photos?.length || 0,
+                ...(bookingData.specialIgnore?.length ? { specialIgnore: bookingData.specialIgnore } : {}),
                 ...(discount && !special ? { discountCode: discount.code } : {}),
                 acceptTerms: true
             });
@@ -504,13 +505,20 @@ const Step5Pay = () => {
                     </>
                 ) : (
                     <>
-                        {(orderError || paymentNotice) && <p className="form-inline-error">{orderError || paymentNotice}</p>}
+                        {special && paymentNotice && !orderError ? (
+                            <p className="special-notice">{paymentNotice}</p>
+                        ) : (
+                            (orderError || paymentNotice) && <p className="form-inline-error">{orderError || paymentNotice}</p>
+                        )}
                         {slotTaken && (
                             <button type="button" className="slot-taken-back" onClick={() => setCurrentStep(4)}>
                                 ← Pick another arrival window
                             </button>
                         )}
-                        <GoogleRating className="google-rating-pay" extra={`Free cancellation within ${COMPANY.freeCancellationHours} hours of booking`} />
+                        {/* La cererea specială nu se plătește nimic acum: ascundem ce ține de rezervarea plătită, ca pagina să fie aerisită */}
+                        {!special && (
+                            <GoogleRating className="google-rating-pay" extra={`Free cancellation within ${COMPANY.freeCancellationHours} hours of booking`} />
+                        )}
                         {user && verified && (
                             <label className="terms-accept">
                                 <input type="checkbox" name="acceptTerms" checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)} />
@@ -575,9 +583,11 @@ const Step5Pay = () => {
                                 arrival to completion.
                             </p>
                             )}
-                            <p className="trust-note">
-                                Receipt and live tracking link will be sent to {user?.email || 'your email'}
-                            </p>
+                            {!special && (
+                                <p className="trust-note">
+                                    Receipt and live tracking link will be sent to {user?.email || 'your email'}
+                                </p>
+                            )}
                         </div>
                     </>
                 )}

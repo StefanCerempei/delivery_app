@@ -43,6 +43,9 @@ const Step4Items = () => {
         Object.fromEntries((bookingData.items || []).filter((it) => String(it.id).startsWith('custom:')).map((it) => [it.id, { id: it.id, label: it.label, emoji: '📦', size: it.size }]))
     );
     const lookup = (id) => BY_ID[id] || customDefs[id];
+    // Obiectele scoase de client din listă: notițele care încă le pomenesc nu le mai readaugă
+    // și nu mai fac comanda „specială” (ex. a scris „Piano”, l-a adăugat, apoi l-a scos)
+    const [dismissed, setDismissed] = useState(() => bookingData.specialIgnore || []);
     const deck = useMemo(() => {
         const pinned = pinnedIds.map((id) => lookup(id)).filter(Boolean);
         return [...pinned, ...shuffledDeck.filter((it) => !pinnedIds.includes(it.id))];
@@ -56,8 +59,11 @@ const Step4Items = () => {
         return () => clearTimeout(t);
     }, [notes]);
     const suggestions = useMemo(
-        () => detectItems(debouncedNotes).filter((d) => (BY_ID[d.id] || d.custom) && (items.find((it) => it.id === d.id)?.qty || 0) < d.qty),
-        [debouncedNotes, items]
+        () =>
+            detectItems(debouncedNotes).filter(
+                (d) => (BY_ID[d.id] || d.custom) && !dismissed.includes((BY_ID[d.id] || d.custom).label) && (items.find((it) => it.id === d.id)?.qty || 0) < d.qty
+            ),
+        [debouncedNotes, items, dismissed]
     );
     const addSuggestions = () => {
         setPinnedIds((prev) => [...suggestions.map((d) => d.id).filter((id) => !prev.includes(id)), ...prev]);
@@ -78,6 +84,8 @@ const Step4Items = () => {
     const totalCount = items.reduce((n, it) => n + it.qty, 0);
 
     const changeQty = (item, delta) => {
+        const qtyAfter = Math.max(0, qtyOf(item.id) + delta);
+        setDismissed((d) => (qtyAfter === 0 ? (d.includes(item.label) ? d : [...d, item.label].slice(-20)) : d.filter((l) => l !== item.label)));
         setItems((prev) => {
             const existing = prev.find((it) => it.id === item.id);
             const nextQty = Math.max(0, (existing?.qty || 0) + delta);
@@ -108,7 +116,7 @@ const Step4Items = () => {
         if (!liveText.trim() && !heavy) return setSpecialItems([]);
         let cancelled = false;
         const t = setTimeout(() => {
-            api.specialCheck(liveText, heavy)
+            api.specialCheck(liveText, heavy, dismissed)
                 .then((r) => !cancelled && setSpecialItems(r.special ? r.items : []))
                 .catch(() => {}); // fără rețea: serverul verifică oricum la trimitere
         }, 300);
@@ -116,7 +124,7 @@ const Step4Items = () => {
             cancelled = true;
             clearTimeout(t);
         };
-    }, [liveText, heavy]);
+    }, [liveText, heavy, dismissed]);
     const isSpecial = specialItems.length > 0;
     const needsPhoto = isSpecial && photos.length === 0 && !noPhotos;
 
@@ -130,7 +138,7 @@ const Step4Items = () => {
         let found = specialItems;
         setChecking(true);
         try {
-            const r = await api.specialCheck(description, heavy);
+            const r = await api.specialCheck(description, heavy, dismissed);
             found = r.special ? r.items : [];
             setSpecialItems(found);
         } catch {
@@ -145,7 +153,8 @@ const Step4Items = () => {
             itemsDescription: description,
             vehicle: null,
             priceEstimate: null,
-            special: found.length > 0 ? { items: found, heavy, noPhotos: noPhotos && photos.length === 0 } : null
+            special: found.length > 0 ? { items: found, heavy, noPhotos: noPhotos && photos.length === 0 } : null,
+            specialIgnore: dismissed
         });
         nextStep({ skipVehicle: found.length > 0 });
     };

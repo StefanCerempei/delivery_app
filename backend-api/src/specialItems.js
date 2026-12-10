@@ -602,13 +602,25 @@ const hasPhrase = (seg, words) => seg.some((_, i) => words.every((w, k) => seg[i
  * Obiectele speciale din text (etichetele obiectelor alese + notițele clientului).
  * @returns {Promise<{ special: boolean, items: string[] }>}
  */
-export async function detectSpecialItems(text, { heavy = false } = {}) {
+const ignoreWords = (s) =>
+    String(s || '')
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .filter(Boolean)
+        .map((w) => w.replace(/s$/, ''));
+
+/**
+ * ignore: obiecte pe care clientul le-a scos din listă (ex. „Upright piano”), deși notițele încă le pomenesc.
+ * Un obiect găsit e ignorat dacă toate cuvintele lui apar într-unul dintre ele („Piano” ⊂ „Upright piano”).
+ */
+export async function detectSpecialItems(text, { heavy = false, ignore = [] } = {}) {
     const { entries, keywords, exclude } = await compiled();
     const found = [];
     const add = (name) => {
         if (!found.some((f) => f.toLowerCase() === name.toLowerCase())) found.push(name);
     };
     const fullMatches = [];
+    const keywordHits = [];
     for (const seg of segments(String(text || '').slice(0, MAX_TEXT))) {
         for (const e of entries) {
             if (windowHas(seg, e.words)) {
@@ -617,12 +629,20 @@ export async function detectSpecialItems(text, { heavy = false } = {}) {
             }
         }
         const masked = mask(seg, exclude);
-        for (const k of keywords) {
-            if (!hasPhrase(masked, k.words)) continue;
-            // „Upright Piano” a fost deja găsit: nu mai adăugăm și „Piano”
-            if (fullMatches.some((e) => k.words.every((w) => e.words.includes(w)) && windowHas(seg, e.words))) continue;
-            add(k.name);
-        }
+        for (const k of keywords) if (hasPhrase(masked, k.words)) keywordHits.push(k);
+    }
+    // „Upright Piano” a fost găsit undeva în text: nu mai adăugăm și „Piano” (nici din altă propoziție)
+    for (const k of keywordHits) {
+        if (!fullMatches.some((e) => k.words.every((w) => e.words.includes(w)))) add(k.name);
+    }
+    const ignored = (Array.isArray(ignore) ? ignore : []).slice(0, 20).map(ignoreWords).filter((w) => w.length);
+    if (ignored.length) {
+        const keep = found.filter((name) => {
+            const w = ignoreWords(name);
+            return !ignored.some((ig) => w.every((x) => ig.includes(x)));
+        });
+        found.length = 0;
+        found.push(...keep);
     }
     if (heavy || heavyByWeight(text)) add('Item over 200 lbs');
     return { special: found.length > 0, items: found.slice(0, 12) };
