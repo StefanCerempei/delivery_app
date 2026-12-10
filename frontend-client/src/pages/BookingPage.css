@@ -2836,3 +2836,22 @@ html, body { overscroll-behavior-y: none; }
     font-size: 14px;
     line-height: 1.5;
 }
+
+/* „Did you mean …?” — cuvânt scris probabil greșit */
+.typo-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px; }
+.typo-banner .typo-q { margin: 0; color: var(--text); }
+.typo-banner .typo-q strong { color: #fcd34d; }
+.typo-actions { display: flex; gap: 8px; }
+.typo-yes { background-color: #f59e0b; color: #241500; }
+.typo-no {
+    min-height: 40px;
+    padding: 0 16px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-2);
+    font: inherit;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+}

@@ -215,13 +215,13 @@ export function notifySpecialRequest(order) {
               to: order.customer.email,
               subject: `We received your special item request — we'll call you shortly (#${order.id})`,
               html: layout({
-                  preheader: `Special items need extra preparation. We'll call you with a fixed price — nothing to pay yet.`,
+                  preheader: `Special items need extra preparation. We'll call you with a fixed price.`,
                   title: 'Special item request received',
-                  intro: `Hi ${esc(firstName)}, thanks for choosing RELOQ! Your move includes ${esc(items)}. Items like this need extra preparation, special equipment and at least 3 movers, so we price them by phone. A member of our team will call you shortly at ${esc(order.customer.phone || 'your phone number')} to agree on a fixed price and confirm the date. After the call you'll get a secure payment link — nothing is charged until then.`,
+                  intro: `Hi ${esc(firstName)}, thanks for choosing RELOQ! Your move includes ${esc(items)}. Items like this need extra preparation, special equipment and at least 3 movers, so we price them by phone. A member of our team will call you shortly at ${esc(order.customer.phone || 'your phone number')} to agree on a fixed price and confirm the date. After the call you'll get a secure payment link to confirm your move.`,
                   body: `${detailsTable(rows)}${button(link('/account'), 'View my request')}
 <p style="margin:16px 0 0;font-size:13px;line-height:1.55;color:${BRAND.gray}">Can't wait? Call us at ${BRAND.phone} with your request number.</p>`
               }),
-              text: `Special item request received (#${order.id}). We'll call you shortly with a fixed price — nothing to pay yet.\n\n${orderText(order, rows)}\n\nQuestions: ${BRAND.phone} / ${BRAND.email}`
+              text: `Special item request received (#${order.id}). We'll call you shortly with a fixed price.\n\n${orderText(order, rows)}\n\nQuestions: ${BRAND.phone} / ${BRAND.email}`
           })
         : Promise.resolve(false);
     const dispRows = orderRows(order, { forDispatcher: true });

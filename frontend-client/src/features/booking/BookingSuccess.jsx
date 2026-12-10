@@ -30,7 +30,7 @@ const BookingSuccess = () => {
                     <h1>Request sent — we'll call you shortly</h1>
                     <p className="subtitle" style={{ marginBottom: 0 }}>
                         Special items need a fixed price. We'll call you at <strong>{completedOrder.customer?.phone || 'your phone'}</strong> to
-                        agree on the price, the vehicle and the time. Nothing to pay now.
+                        agree on the price, the vehicle and the time.
                     </p>
                 </div>
 

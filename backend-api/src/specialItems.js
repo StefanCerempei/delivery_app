@@ -598,10 +598,6 @@ function mask(seg, exclude) {
 }
 const hasPhrase = (seg, words) => seg.some((_, i) => words.every((w, k) => seg[i + k] === w));
 
-/**
- * Obiectele speciale din text (etichetele obiectelor alese + notițele clientului).
- * @returns {Promise<{ special: boolean, items: string[] }>}
- */
 const ignoreWords = (s) =>
     String(s || '')
         .toLowerCase()
@@ -613,8 +609,8 @@ const ignoreWords = (s) =>
  * ignore: obiecte pe care clientul le-a scos din listă (ex. „Upright piano”), deși notițele încă le pomenesc.
  * Un obiect găsit e ignorat dacă toate cuvintele lui apar într-unul dintre ele („Piano” ⊂ „Upright piano”).
  */
-export async function detectSpecialItems(text, { heavy = false, ignore = [] } = {}) {
-    const { entries, keywords, exclude } = await compiled();
+/** Potrivirea exactă (cu pluraluri / variante): numele obiectelor speciale din text, fără cele ignorate. */
+function exactFind(text, { entries, keywords, exclude }, ignore) {
     const found = [];
     const add = (name) => {
         if (!found.some((f) => f.toLowerCase() === name.toLowerCase())) found.push(name);
@@ -636,14 +632,105 @@ export async function detectSpecialItems(text, { heavy = false, ignore = [] } = 
         if (!fullMatches.some((e) => k.words.every((w) => e.words.includes(w)))) add(k.name);
     }
     const ignored = (Array.isArray(ignore) ? ignore : []).slice(0, 20).map(ignoreWords).filter((w) => w.length);
-    if (ignored.length) {
-        const keep = found.filter((name) => {
-            const w = ignoreWords(name);
-            return !ignored.some((ig) => w.every((x) => ig.includes(x)));
-        });
-        found.length = 0;
-        found.push(...keep);
+    if (!ignored.length) return found;
+    return found.filter((name) => {
+        const w = ignoreWords(name);
+        return !ignored.some((ig) => w.every((x) => ig.includes(x)));
+    });
+}
+
+/* ------------------------------------------------------- greșeli de scriere („Did you mean…?”) ------------------------------------------------------- */
+
+/** Distanța de editare cu inversarea a două litere vecine („pinao” → „piano” = 1). */
+function editDistance(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) {
+        let rowMin = Infinity;
+        for (let j = 1; j <= b.length; j++) {
+            const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+            d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+            if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+            rowMin = Math.min(rowMin, d[i][j]);
+        }
+        if (rowMin > max) return max + 1;
     }
-    if (heavy || heavyByWeight(text)) add('Item over 200 lbs');
-    return { special: found.length > 0, items: found.slice(0, 12) };
+    return d[a.length][b.length];
+}
+
+// Cuvinte obișnuite foarte apropiate de unele obiecte speciale („fault” ~ „vault”): nu le corectăm
+const COMMON_WORDS = new Set([
+    'fault', 'faults', 'status', 'statues', 'bathe', 'latte', 'lather', 'sales', 'organic', 'organize', 'pianist', 'saved', 'saves',
+    'tables', 'stable', 'cable', 'cables', 'label', 'labels', 'bottle', 'little', 'lattes', 'trailer', 'printer', 'pinball'
+]);
+
+function vocabularyOf(c) {
+    if (c.vocab) return c.vocab;
+    const words = new Set();
+    for (const e of c.entries) e.words.forEach((w) => w.length >= 4 && words.add(w));
+    for (const k of c.keywords) k.words.forEach((w) => w.length >= 4 && words.add(w));
+    c.vocab = [...words];
+    return c.vocab;
+}
+
+/** Cuvântul din listă cel mai apropiat de unul scris greșit (cuvinte de minim 4 litere). */
+function closestWord(word, vocab) {
+    // Cuvinte de 4 litere: doar două litere inversate („saef” → „safe”), altfel prea multe potriviri întâmplătoare
+    if (word.length === 4) {
+        const sorted = [...word].sort().join('');
+        return vocab.find((v) => v.length === 4 && v !== word && [...v].sort().join('') === sorted && editDistance(word, v, 1) === 1) || null;
+    }
+    const max = word.length >= 8 ? 2 : 1;
+    let best = null;
+    let bestD = max + 1;
+    for (const v of vocab) {
+        if (v[0] !== word[0] && max > 1) continue; // la 2 greșeli cerem aceeași primă literă
+        const dist = editDistance(word, v, max);
+        if (dist > 0 && dist < bestD) {
+            best = v;
+            bestD = dist;
+        }
+    }
+    return best;
+}
+
+function typoSuggestions(text, c, found, ignore) {
+    const vocab = vocabularyOf(c);
+    const known = new Set(vocab);
+    const corrections = new Map(); // cuvântul scris → cuvântul corect
+    for (const m of String(text || '').slice(0, MAX_TEXT).matchAll(/[A-Za-z]{4,}/g)) {
+        const raw = m[0];
+        const low = raw.toLowerCase();
+        const w = singular(low);
+        if (known.has(w) || known.has(low) || COMMON_WORDS.has(low) || corrections.has(raw)) continue;
+        const fix = closestWord(w, vocab);
+        if (fix) corrections.set(raw, fix);
+    }
+    if (!corrections.size) return [];
+    let fixed = String(text || '');
+    for (const [raw, fix] of corrections) fixed = fixed.replace(new RegExp(`\\b${raw}\\b`, 'g'), fix);
+    const extra = exactFind(fixed, c, ignore).filter((n) => !found.some((f) => f.toLowerCase() === n.toLowerCase()));
+    if (!extra.length) return [];
+    const out = [];
+    for (const [raw, fix] of corrections) {
+        const items = extra.filter((n) => ignoreWords(n).includes(fix.replace(/s$/, '')) || tokens(n).includes(fix));
+        if (!items.length) continue;
+        const suggestion = raw[0] === raw[0].toUpperCase() ? fix[0].toUpperCase() + fix.slice(1) : fix;
+        out.push({ typed: raw, suggestion, items });
+    }
+    return out.slice(0, 5);
+}
+
+/**
+ * Obiectele speciale din text (etichetele obiectelor alese + notițele clientului).
+ * didYouMean: cuvinte scrise probabil greșit care ar fi un obiect special („Harpsichor” → „Harpsichord”).
+ * @returns {Promise<{ special: boolean, items: string[], didYouMean: {typed: string, suggestion: string, items: string[]}[] }>}
+ */
+export async function detectSpecialItems(text, { heavy = false, ignore = [] } = {}) {
+    const c = await compiled();
+    const found = exactFind(text, c, ignore);
+    const didYouMean = typoSuggestions(text, c, found, ignore);
+    if (heavy || heavyByWeight(text)) found.push('Item over 200 lbs');
+    return { special: found.length > 0, items: found.slice(0, 12), didYouMean };
 }

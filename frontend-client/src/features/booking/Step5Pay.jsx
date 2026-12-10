@@ -195,7 +195,7 @@ const Step5Pay = () => {
                 // Serverul a găsit obiecte speciale: trecem pe cererea fără plată
                 updateBookingData({ special: { items: err.data.items || [], heavy: false, noPhotos: !(bookingData.photos || []).length } });
                 setOrderError('');
-                setPaymentNotice(`We found special items (${(err.data.items || []).join(', ')}). They need a fixed-price quote by phone — just send your request, nothing to pay now.`);
+                setPaymentNotice(`We found special items (${(err.data.items || []).join(', ')}). They need a fixed-price quote by phone — just send your request and we'll call you.`);
                 return;
             }
             if (err.data?.code === 'DISCOUNT_INVALID') {
@@ -248,7 +248,7 @@ const Step5Pay = () => {
                 <h1>{special ? 'Account & Request' : 'Account & Payment'}</h1>
                 <p className="subtitle">
                     {special
-                        ? "Send your special item request — we'll call you with a fixed price. Nothing to pay now."
+                        ? "Send your special item request — we'll call you with a fixed price."
                         : 'Create your RELOQ account for live crew tracking and complete your booking.'}
                 </p>
             </div>
@@ -473,7 +473,7 @@ const Step5Pay = () => {
                         <strong>{special ? 'Send your request' : paymentsEnabled ? 'Payment details' : 'Confirm booking'}</strong>
                         <small>
                             {special && user && verified
-                                ? "Nothing to pay now — we'll call you with a fixed price"
+                                ? "We'll call you with a fixed price"
                                 : !user
                                 ? 'Complete step 1 (RELOQ account) to unlock payment'
                                 : !verified
@@ -562,7 +562,7 @@ const Step5Pay = () => {
                                     : isCreating
                                     ? special ? 'Sending your request…' : 'Creating your booking…'
                                     : special
-                                      ? 'Send request — no payment now'
+                                      ? 'Send request'
                                       : paymentsEnabled
                                       ? `Continue to payment • ${formatPrice(totalAmount)}`
                                       : `Book RELOQ • ${formatPrice(totalAmount)}`}

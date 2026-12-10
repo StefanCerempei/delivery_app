@@ -58,6 +58,15 @@ const Step4Items = () => {
         const t = setTimeout(() => setDebouncedNotes(notes), 350);
         return () => clearTimeout(t);
     }, [notes]);
+    // Scoaterea unui obiect contează doar cât timp notițele încă îl pomenesc: dacă clientul șterge
+    // cuvântul și îl scrie din nou („piano”), obiectul revine
+    useEffect(() => {
+        const mentioned = detectItems(debouncedNotes).map((d) => (BY_ID[d.id] || d.custom)?.label);
+        setDismissed((d) => {
+            const keep = d.filter((label) => mentioned.includes(label));
+            return keep.length === d.length ? d : keep;
+        });
+    }, [debouncedNotes]);
     const suggestions = useMemo(
         () =>
             detectItems(debouncedNotes).filter(
@@ -111,13 +120,24 @@ const Step4Items = () => {
     const [heavy, setHeavy] = useState(Boolean(bookingData.special?.heavy));
     const [noPhotos, setNoPhotos] = useState(Boolean(bookingData.special?.noPhotos));
     const [specialItems, setSpecialItems] = useState(bookingData.special?.items || []);
+    // „Did you mean Harpsichord?” — cuvinte scrise probabil greșit care ar fi obiecte speciale
+    const [typos, setTypos] = useState([]);
+    const [rejectedTypos, setRejectedTypos] = useState([]);
+    const pendingTypos = typos.filter((t) => !rejectedTypos.includes(t.typed.toLowerCase()));
     const liveText = buildDescription(withSuggestions(), debouncedNotes);
     useEffect(() => {
-        if (!liveText.trim() && !heavy) return setSpecialItems([]);
+        if (!liveText.trim() && !heavy) {
+            setTypos([]);
+            return setSpecialItems([]);
+        }
         let cancelled = false;
         const t = setTimeout(() => {
             api.specialCheck(liveText, heavy, dismissed)
-                .then((r) => !cancelled && setSpecialItems(r.special ? r.items : []))
+                .then((r) => {
+                    if (cancelled) return;
+                    setSpecialItems(r.special ? r.items : []);
+                    setTypos(r.didYouMean || []);
+                })
                 .catch(() => {}); // fără rețea: serverul verifică oricum la trimitere
         }, 300);
         return () => {
@@ -130,6 +150,22 @@ const Step4Items = () => {
 
     const [tried, setTried] = useState(false);
     const [checking, setChecking] = useState(false);
+
+    /** „Yes”: corectăm cuvântul în notițe (și în obiectele scrise de client), apoi verificarea îl prinde normal. */
+    const acceptTypo = (t) => {
+        const word = `\\b${t.typed.replace(/[^A-Za-z]/g, '')}\\b`;
+        const re = new RegExp(word, 'gi');
+        const has = (text) => new RegExp(word, 'i').test(text);
+        const fixed = notes.replace(re, t.suggestion);
+        setNotes(fixed);
+        setDebouncedNotes(fixed);
+        setItems((prev) => prev.map((it) => (has(it.label) ? { ...it, label: it.label.replace(re, t.suggestion) } : it)));
+        setCustomDefs((prev) =>
+            Object.fromEntries(Object.entries(prev).map(([id, d]) => [id, has(d.label) ? { ...d, label: d.label.replace(re, t.suggestion) } : d]))
+        );
+        setTypos((list) => list.filter((x) => x !== t));
+    };
+    const rejectTypo = (t) => setRejectedTypos((r) => [...r, t.typed.toLowerCase()]);
     const handleContinue = async () => {
         const finalItems = withSuggestions();
         if (finalItems.length === 0 && !heavy) return setTried(true);
@@ -141,6 +177,11 @@ const Step4Items = () => {
             const r = await api.specialCheck(description, heavy, dismissed);
             found = r.special ? r.items : [];
             setSpecialItems(found);
+            setTypos(r.didYouMean || []);
+            if ((r.didYouMean || []).some((t) => !rejectedTypos.includes(t.typed.toLowerCase()))) {
+                setChecking(false);
+                return setTried(true);
+            }
         } catch {
             // păstrăm ultimul rezultat
         } finally {
@@ -235,6 +276,22 @@ const Step4Items = () => {
                 </label>
             </div>
 
+            {pendingTypos.map((t) => (
+                <div key={t.typed} className="special-banner typo-banner" role="status">
+                    <p className="typo-q">
+                        You wrote “{t.typed}”. Did you mean <strong>{t.items.join(', ')}</strong>?
+                    </p>
+                    <div className="typo-actions">
+                        <button type="button" className="item-detect-add typo-yes" onClick={() => acceptTypo(t)}>
+                            Yes, {t.items[0]}
+                        </button>
+                        <button type="button" className="typo-no" onClick={() => rejectTypo(t)}>
+                            No
+                        </button>
+                    </div>
+                </div>
+            ))}
+
             {isSpecial && (
                 <div className="special-banner" role="status">
                     <div className="special-banner-head">
@@ -242,8 +299,7 @@ const Step4Items = () => {
                         <strong>{specialItems.join(', ')}</strong>
                     </div>
                     <p>
-                        This needs extra preparation, special equipment and at least 3 movers. We'll call you with a <b>fixed price</b> —
-                        nothing to pay now.
+                        This needs extra preparation, special equipment and at least 3 movers. We'll call you with a <b>fixed price</b>.
                     </p>
                     <p className="special-banner-photos">
                         Please add 1–3 photos of the item so we can quote it accurately.
@@ -266,13 +322,16 @@ const Step4Items = () => {
             {tried && totalCount === 0 && suggestions.length === 0 && !heavy && (
                 <MissingList items={['At least one item — tap an item above or write it in the notes']} />
             )}
+            {tried && pendingTypos.length > 0 && (
+                <MissingList items={pendingTypos.map((t) => `Answer “Did you mean ${t.items.join(', ')}?” above`)} />
+            )}
             {tried && needsPhoto && <MissingList items={['1–3 photos of the special item (or tick “Can\'t take photos now”)']} />}
             <div className="step-footer">
                 <Button onClick={handleContinue} disabled={checking}>
                     {totalCount === 0 && suggestions.length === 0 && !heavy
                         ? 'Add at least one item'
                         : isSpecial
-                          ? 'Continue — no payment now →'
+                          ? 'Continue →'
                           : 'See recommended vehicle →'}
                 </Button>
             </div>
