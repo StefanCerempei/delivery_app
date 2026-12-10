@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
+import AdditionalServices from '../components/AdditionalServices';
 import { formatMoney } from '../utils/formatters';
 import { api, orderPhotoUrl, receiptPdfUrl, signatureUrl } from '../api/client';
 import PhotoGallery from '../components/PhotoGallery';
@@ -625,8 +626,18 @@ const LaborBilling = ({ order, onUpdated }) => {
                     '—'
                 )}
             </Row>
+            {!order.special && (order.status === 'completed' || order.laborExtras?.length > 0) && (
+                <AdditionalServices
+                    extras={order.laborExtras || []}
+                    disabled={!unpaid || order.status !== 'completed'}
+                    onSave={async (extras) => {
+                        const { order: updated } = await api.adminLabor(order.id, 'extras', { extras });
+                        onUpdated(updated);
+                    }}
+                />
+            )}
             <div className="record-total">
-                <span>Labor</span>
+                <span>{order.laborExtras?.length ? 'Labor + additional services' : 'Labor'}</span>
                 <strong>{b.amount != null && !['waived', 'included'].includes(b.status) ? formatMoney(b.amount) : '—'}</strong>
             </div>
             <p className={`labor-state ${b.status}`}>

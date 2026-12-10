@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api, jobPhotoUrl } from '../api/client';
 import PhotoGallery from '../components/PhotoGallery';
+import AdditionalServices from '../components/AdditionalServices';
 import { PageLoader } from '../components/Spinner';
 import Logo from '../components/Logo';
 import SignaturePad from '../components/SignaturePad';
@@ -465,6 +466,22 @@ const DriverJobPage = () => {
                             <span className="job-label">Labor</span>
                             <span className="timer-clock done">{job.laborActual ? `${job.laborActual.minutes} min` : clock(secs)}</span>
                             {job.laborActual && !job.special && <strong className="labor-amount">${job.laborActual.amount.toFixed(2)} labor</strong>}
+                            {!job.special && (['none', 'pending_review', 'requested'].includes(billing.status) || job.laborExtras?.length > 0) && (
+                                <AdditionalServices
+                                    extras={job.laborExtras || []}
+                                    disabled={!['none', 'pending_review', 'requested'].includes(billing.status) || cardPay}
+                                    onSave={async (extras) => {
+                                        const { job: fresh } = await api.jobLaborExtras(token, extras);
+                                        setJob(fresh);
+                                    }}
+                                />
+                            )}
+                            {!job.special && job.laborExtras?.length > 0 && billing.amount != null && (
+                                <div className="labor-total-due">
+                                    <span>{['paid', 'paid_cash'].includes(billing.status) ? 'Total paid' : 'Total to collect'}</span>
+                                    <strong>${Number(billing.amount).toFixed(2)}</strong>
+                                </div>
+                            )}
                             {LABOR_TEXT[billing.status] && (
                                 <p className="labor-status">
                                     {billing.status === 'paid_cash' && billing.method === 'check' ? '✓ Marked as paid by check.' : LABOR_TEXT[billing.status]}

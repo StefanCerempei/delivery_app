@@ -212,7 +212,12 @@ const LaborLine = ({ order }) => {
     const state = b.status === 'paid_cash' && b.method === 'check' ? 'Paid by check' : LABOR_STATE[b.status] || b.status;
     return (
         <div className={`order-labor-line ${b.status}`}>
-            <span className="order-labor-label">Labor{order.laborActual ? ` · ${order.laborActual.minutes} min` : ''}</span>
+            <span className="order-labor-label">
+                Labor{order.laborActual ? ` · ${order.laborActual.minutes} min` : ''}
+                {order.laborExtras?.length > 0 && (
+                    <small className="order-labor-extras">+ {order.laborExtras.map((x) => `${x.name} $${Number(x.amount).toFixed(2)}`).join(', ')}</small>
+                )}
+            </span>
             <span className="order-labor-value">
                 {!['waived', 'included'].includes(b.status) && b.amount != null && <strong>{formatMoney(b.amount)}</strong>}
                 <span className="order-labor-state">{state}</span>

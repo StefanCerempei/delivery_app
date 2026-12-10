@@ -1,0 +1,72 @@
+/* Additional services (pagina șoferului + comanda din dispecerat) */
+.addl {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    text-align: left;
+}
+.addl-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.addl-title { font-size: 13px; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; color: var(--text-2); }
+.addl-sum { font-size: 16px; color: var(--text); }
+.addl-list { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.addl-list li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--bg, transparent);
+}
+.addl-name { display: flex; flex: 1; flex-direction: column; min-width: 0; font-size: 14.5px; font-weight: 600; color: var(--text); }
+.addl-name small { font-size: 12.5px; font-weight: 400; color: var(--muted, var(--text-2)); }
+.addl-amt { font-size: 14.5px; font-weight: 700; color: var(--text); white-space: nowrap; }
+.addl-remove {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: none;
+    color: var(--text-2);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+}
+.addl-remove:hover { border-color: var(--danger, #ef4444); color: var(--danger, #ef4444); }
+.addl-form { display: flex; flex-direction: column; gap: 8px; }
+.addl-input {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--line-strong, var(--line));
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+}
+.addl-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft, transparent); }
+.addl-money { position: relative; display: flex; align-items: center; }
+.addl-money span { position: absolute; left: 12px; color: var(--text-2); font-weight: 600; pointer-events: none; }
+.addl-money .addl-input { padding-left: 26px; }
+.addl-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.addl-btn {
+    min-height: 44px;
+    padding: 10px 14px;
+    border: 1px solid var(--line-strong, var(--line));
+    border-radius: 10px;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.addl-btn.primary { border-color: var(--accent); background: var(--accent); color: var(--accent-ink, #fff); }
+.addl-btn.add { border-style: dashed; color: var(--text-2); }
+.addl-btn:disabled { opacity: 0.55; cursor: default; }
+.addl-error { margin: 0; font-size: 13.5px; color: var(--danger, #ef4444); }

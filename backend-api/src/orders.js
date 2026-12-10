@@ -151,6 +151,20 @@ export function laborActual(row) {
     };
 }
 
+/** Serviciile suplimentare (Additional services) adăugate după job: [{ name, note, amount }]. */
+export function laborExtras(row) {
+    let list = [];
+    try {
+        list = JSON.parse(row.labor_extras || '[]');
+    } catch {
+        list = [];
+    }
+    return (Array.isArray(list) ? list : [])
+        .filter((x) => x && x.name && Number(x.cents) > 0)
+        .map((x) => ({ name: String(x.name), note: x.note ? String(x.note) : '', amount: cents(Number(x.cents)) }));
+}
+export const laborExtrasCents = (row) => laborExtras(row).reduce((sum, x) => sum + Math.round(x.amount * 100), 0);
+
 /** Transformă un rând din DB în obiectul trimis la frontend. */
 export function toOrderDto(row, { includeCustomer = false, includeDriver = false } = {}) {
     const vehicle = VEHICLES[row.vehicle];
@@ -213,6 +227,8 @@ export function toOrderDto(row, { includeCustomer = false, includeDriver = false
     };
     dto.reviewRequestedAt = iso(row.review_requested_at); // emailul „Rate us” trimis
     dto.laborActual = laborActual(row);
+    dto.laborExtras = laborExtras(row);
+    dto.laborExtrasTotal = cents(laborExtrasCents(row));
     // Plata manoperei după job (vezi labor.js): starea și suma cerută / plătită
     dto.laborBilling = {
         status: row.labor_status || 'none',

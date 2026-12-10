@@ -31,7 +31,7 @@ import { emailLoginLink } from './driverPortal.js';
 import { revokeDriverSessions } from '../driverAuth.js';
 import { getSettings, setSetting } from '../settings.js';
 import bcrypt from 'bcryptjs';
-import { onJobCompleted, requestLaborPayment, markLaborCash, waiveLabor, reopenLabor, setLaborMinutes } from '../labor.js';
+import { onJobCompleted, requestLaborPayment, markLaborCash, waiveLabor, reopenLabor, setLaborMinutes, setLaborExtras, parseLaborExtras } from '../labor.js';
 
 const router = Router();
 
@@ -430,13 +430,17 @@ router.post('/orders/:code/labor', async (req, res) => {
         const reason = String(req.body.reason || '').trim();
         if (reason.length < 3) return res.status(400).json({ error: 'Please write the reason for the correction.' });
         result = await setLaborMinutes(req.params.code, m, { actor: req.user, reason });
+    } else if (action === 'extras') {
+        const parsed = parseLaborExtras(req.body.extras);
+        if (parsed.error) return res.status(400).json({ error: parsed.error });
+        result = await setLaborExtras(req.params.code, parsed.list, { actor: req.user, source: 'dispatch' });
     } else if (action === 'request') result = await requestLaborPayment(req.params.code);
     else if (action === 'cash') result = await markLaborCash(req.params.code);
     else if (action === 'waive') result = await waiveLabor(req.params.code);
     else if (action === 'reopen') result = await reopenLabor(req.params.code);
     else return res.status(400).json({ error: 'Unknown action.' });
     if (result.error) return res.status(result.status).json({ error: result.error });
-    if (action !== 'minutes') {
+    if (!['minutes', 'extras'].includes(action)) {
         await logChanges(await orderIdByCode(req.params.code), [{ field: 'labor', oldValue: null, newValue: action }], { actor: req.user });
     }
     res.json({ order: await loadOrder(req.params.code) });

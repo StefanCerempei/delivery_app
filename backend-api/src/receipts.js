@@ -177,7 +177,7 @@ export function buildReceiptPdf(d) {
         row('Job completed (end)', fmtDateTime(o.timeline?.completedAt));
         row('Labor', 'Included in the fixed price (special item move)');
     }
-    if (!o.special) section('Payment 2 — labor (time worked)');
+    if (!o.special) section(o.laborExtras?.length ? 'Payment 2 — labor & additional services' : 'Payment 2 — labor (time worked)');
     const l = o.special ? null : o.laborActual;
     if (!o.special) {
     row('Crew arrived (start)', fmtDateTime(o.timeline?.arrivedAt));
@@ -186,7 +186,11 @@ export function buildReceiptPdf(d) {
     row('Elapsed time', l ? `${l.elapsedMinutes} min${l.adjusted ? ` (corrected by dispatch; measured ${l.timedMinutes ?? '—'} min)` : ''}` : null);
     row('Billable time', l ? `${l.minutes} min (rounded up to the next 5 minutes)` : null);
     row('Rate', o.price?.labor?.label);
-    amount('Labor total', o.laborBilling.status === 'waived' ? '$0.00 (no charge)' : money(d.labor), { bold: true });
+    if (o.laborExtras?.length) {
+        if (l) amount('Labor (time)', money(l.amount));
+        for (const x of o.laborExtras) amount(`${x.name}${x.note ? ` — ${x.note}` : ''}`, money(x.amount));
+    }
+    amount(o.laborExtras?.length ? 'Labor & additional services total' : 'Labor total', o.laborBilling.status === 'waived' ? '$0.00 (no charge)' : money(d.labor), { bold: true });
     row('Status', `${o.laborBilling.status === 'paid_cash' && o.laborBilling.method === 'check' ? 'Paid by check' : LABOR_STATUS[o.laborBilling.status] || o.laborBilling.status}${o.laborBilling.paidAt ? ` · ${fmtDateTime(o.laborBilling.paidAt)}` : ''}`);
     }
 

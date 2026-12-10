@@ -492,8 +492,15 @@ function laborRows(order) {
         ['Elapsed time', l ? `${l.elapsedMinutes} min${l.adjusted ? ' (reviewed by dispatch)' : ''}` : null],
         ['Billable time', l ? `${l.minutes} min (rounded up to the next 5 minutes)` : null],
         ['Rate', order.price?.labor?.label || null],
+        ['Labor (time)', l && order.laborExtras?.length ? money2(l.amount) : null],
+        ...extraRows(order),
         ['Amount due', money2(order.laborBilling?.amount)]
     ];
+}
+
+/** Serviciile suplimentare adăugate după job, câte un rând fiecare. */
+function extraRows(order) {
+    return (order.laborExtras || []).map((x) => [x.name, `${money2(x.amount)}${x.note ? ` — ${x.note}` : ''}`]);
 }
 
 /** Cererea de plată pentru manoperă, după job. */
@@ -508,7 +515,7 @@ export function notifyLaborPaymentRequest(order) {
         html: layout({
             preheader: `Your RELOQ move is complete. Labor due: ${money2(order.laborBilling?.amount)}.`,
             title: 'Thanks for moving with RELOQ',
-            intro: `Hi ${esc(firstName)}, your move is complete. Here is the labor for the time our crew worked, from arrival at pickup to completion (crew breaks not billed), in 5-minute increments.`,
+            intro: `Hi ${esc(firstName)}, your move is complete. Here is the labor for the time our crew worked, from arrival at pickup to completion (crew breaks not billed), in 5-minute increments${order.laborExtras?.length ? ', plus the additional services provided' : ''}.`,
             body: `${detailsTable(rows)}${button(payUrl, `Pay ${money2(order.laborBilling?.amount)}`)}
 <p style="margin:12px 0 0;font-size:13px;line-height:1.55;color:${BRAND.gray}">You can pay by card, Apple Pay or Google Pay from your RELOQ account. Questions about the time? Reply to this email or call ${BRAND.phone}.</p>`
         }),
@@ -600,6 +607,7 @@ export function notifyFinalReceipt(order, { booking, labor, total, waived, inclu
         ['Crew arrived', fmt(order.timeline?.arrivedAt)],
         ['Job completed', fmt(order.timeline?.completedAt)],
         ['Time billed', l && !included ? `${l.minutes} min (5-minute increments)` : null],
+        ...(included || waived ? [] : extraRows(order)),
         ['Paid for labor', included ? 'Included in the fixed price' : waived ? '$0.00 (no charge)' : money2(labor)],
         ['Total paid', money2(total)]
     ];

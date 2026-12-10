@@ -11,7 +11,7 @@ import { logChanges } from './audit.js';
 import { sendFinalReceipts } from './receipts.js';
 import { stripe, customerFields } from './stripe.js';
 import { config } from './config.js';
-import { toOrderDto, ORDER_WITH_CUSTOMER_SQL, laborActual } from './orders.js';
+import { toOrderDto, ORDER_WITH_CUSTOMER_SQL, laborActual, laborExtras, laborExtrasCents } from './orders.js';
 import { getSetting } from './settings.js';
 import { notifyLaborPaymentRequest, notifyLaborPaid } from './emails.js';
 import { waitForMail } from './mailer.js';
@@ -24,10 +24,14 @@ async function loadRow(code) {
 }
 const dto = (row) => toOrderDto(row, { includeCustomer: true, includeDriver: true });
 
-/** Suma de manoperă în cenți, din timpul final (măsurat sau corectat de dispecer). */
+/**
+ * Suma de plată după job, în cenți: timpul final (măsurat sau corectat de dispecer)
+ * + serviciile suplimentare adăugate de șofer / dispecer.
+ */
 function laborCents(row) {
     const l = laborActual(row);
-    return l ? Math.round(l.amount * 100) : null;
+    const total = (l ? Math.round(l.amount * 100) : 0) + laborExtrasCents(row);
+    return total > 0 ? total : null;
 }
 
 /** Anulează plata Stripe pregătită pentru manoperă (ex. suma s-a schimbat sau s-a plătit cash). */
@@ -207,6 +211,50 @@ export async function setLaborMinutes(code, minutes, { actor = null, reason = nu
         await pool.query("UPDATE orders SET labor_status = 'pending_review', labor_cents = ? WHERE id = ?", [amount, row.id]);
     }
     return { order: dto(await loadRow(code)) };
+}
+
+/**
+ * Serviciile suplimentare (Additional services) de după job: înlocuiește lista întreagă.
+ * extras = [{ name, note, cents }]; suma se adaugă la manoperă (aceeași plată).
+ */
+export async function setLaborExtras(code, extras, { actor = null, source = 'driver' } = {}) {
+    const row = await loadRow(code);
+    if (!row) return { error: 'Order not found.', status: 404 };
+    if (Number(row.special_request)) return { error: 'Special item moves have a fixed price.', status: 409 };
+    if (row.status !== 'completed') return { error: 'Stop the labor timer first.', status: 409 };
+    if (!['none', ...UNPAID_LABOR].includes(row.labor_status)) return { error: 'Labor for this job is already settled.', status: 409 };
+    const before = laborExtras(row);
+    await pool.query('UPDATE orders SET labor_extras = ? WHERE id = ?', [extras.length ? JSON.stringify(extras) : null, row.id]);
+    const fmt = (list) => (list.length ? list.map((x) => `${x.name}${x.note ? ` (${x.note})` : ''} $${Number(x.amount ?? x.cents / 100).toFixed(2)}`).join('; ') : '—');
+    await logChanges(row.id, [{ field: 'additional_services', oldValue: fmt(before), newValue: fmt(extras) }], {
+        actor,
+        reason: source === 'driver' ? `Added by the driver${row.driver_name ? ` (${row.driver_name})` : ''}` : null
+    });
+    const updated = await loadRow(code);
+    const amount = laborCents(updated);
+    if (row.labor_status !== 'none') {
+        if (amount !== row.labor_cents) await cancelLaborIntent(updated);
+        if (amount) await pool.query('UPDATE orders SET labor_cents = ? WHERE id = ?', [amount, row.id]);
+        else await pool.query("UPDATE orders SET labor_status = 'none', labor_cents = NULL WHERE id = ?", [row.id]);
+    } else if (amount) {
+        await pool.query("UPDATE orders SET labor_status = 'pending_review', labor_cents = ? WHERE id = ?", [amount, row.id]);
+    }
+    return { order: dto(await loadRow(code)) };
+}
+
+/** Validează lista trimisă de șofer / dispecer → [{ name, note, cents }] sau { error }. */
+export function parseLaborExtras(input) {
+    if (!Array.isArray(input) || input.length > 20) return { error: 'Up to 20 additional services.' };
+    const list = [];
+    for (const x of input) {
+        const name = String(x?.name || '').trim().slice(0, 80);
+        const note = String(x?.note || '').trim().slice(0, 160);
+        const amount = Number(x?.amount);
+        if (name.length < 2) return { error: 'Choose a service.' };
+        if (!Number.isFinite(amount) || amount <= 0 || amount > 10000) return { error: `Enter the cost for “${name}” (up to $10,000).` };
+        list.push({ name, note, cents: Math.round(amount * 100) });
+    }
+    return { list };
 }
 
 /** Plata online a clientului: PaymentIntent pentru suma cerută (refolosit dacă suma e aceeași). */

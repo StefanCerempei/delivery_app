@@ -10,7 +10,7 @@ import { notifyStatusChange } from '../emails.js';
 import { waitForMail } from '../mailer.js';
 import { sendDriverReminders } from '../jobs.js';
 import { sendPhoto } from '../photos.js';
-import { onJobCompleted, markLaborCash, UNPAID_LABOR, requestLaborPayment, prepareLaborForCard, laborPaymentIntent, syncLaborPayment, chargeCardOnFile } from '../labor.js';
+import { onJobCompleted, markLaborCash, UNPAID_LABOR, setLaborExtras, parseLaborExtras, requestLaborPayment, prepareLaborForCard, laborPaymentIntent, syncLaborPayment, chargeCardOnFile } from '../labor.js';
 import { stripe } from '../stripe.js';
 import { parseSignature, saveSignature, signaturesFor } from '../signatures.js';
 import { TERMS_VERSION } from './orders.js';
@@ -63,6 +63,8 @@ const toJobDto = (o) => ({
         : null,
     timeline: o.timeline,
     laborActual: o.laborActual,
+    laborExtras: o.laborExtras || [],
+    laborExtrasTotal: o.laborExtrasTotal || 0,
     laborBilling: {
         status: o.laborBilling?.status || 'none',
         amount: o.laborBilling?.amount ?? null,
@@ -155,6 +157,20 @@ router.post('/job/:token/labor/link', jobLimiter, async (req, res) => {
     const result = await requestLaborPayment(job.id);
     if (result.error) return res.status(result.status).json({ error: result.error });
     await pool.query("UPDATE orders SET labor_choice = 'link' WHERE code = ?", [job.id]);
+    res.json({ job: toJobDto(await loadJob(req.params.token)) });
+});
+
+/** Additional services: șoferul adaugă după Stop servicii cu costul scris de mână (se adună la manoperă). */
+router.post('/job/:token/labor/extras', jobLimiter, async (req, res) => {
+    const job = await loadJob(req.params.token);
+    if (!job || job.status === 'pending_payment') return gone(res);
+    if (job.status !== 'completed' || !['none', ...UNPAID_LABOR].includes(job.laborBilling.status)) {
+        return res.status(409).json({ error: 'Additional services can be added after you stop the timer, before the customer pays.' });
+    }
+    const parsed = parseLaborExtras(req.body?.extras);
+    if (parsed.error) return res.status(400).json({ error: parsed.error });
+    const result = await setLaborExtras(job.id, parsed.list, { source: 'driver' });
+    if (result.error) return res.status(result.status).json({ error: result.error });
     res.json({ job: toJobDto(await loadJob(req.params.token)) });
 });
 
