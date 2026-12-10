@@ -123,6 +123,9 @@ export async function migrate() {
     await addIndexIfMissing('orders', 'idx_orders_scheduled', 'KEY idx_orders_scheduled (scheduled_for)');
     await ensureStatusEnum();
     await ensureAdmin();
+    // Lista obiectelor speciale stă în tabelul special_items (se editează direct în baza de date)
+    const { setupSpecialItems } = await import('./specialItems.js');
+    await setupSpecialItems();
 }
 
 /** Adaugă statusul 'confirmed' în ENUM-ul comenzilor, dacă lipsește (baze create înainte). */

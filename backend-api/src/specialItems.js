@@ -2,8 +2,8 @@
 // Când rezervarea conține un astfel de obiect, clientul nu plătește online: trimite o cerere, dispeceratul
 // îl sună, stabilește un preț fix și îi trimite linkul de plată din aplicație.
 //
-// Lista implicită e cea primită de la RELOQ (Special Items & Approval Rules). Proprietarul o poate modifica
-// din dispecerat (Pricing → Special items); versiunea modificată se salvează în app_settings.
+// Lista implicită e cea primită de la RELOQ (Special Items & Approval Rules). La prima pornire e copiată
+// în tabelul `special_items` din baza de date; de acolo se modifică (vezi setupSpecialItems mai jos).
 //
 // Detectarea (fără servicii externe):
 //   1. numele complete din listă („Commercial Treadmill”, „Large Bookcase”) — toate cuvintele, apropiate,
@@ -11,7 +11,8 @@
 //   2. cuvinte-cheie care sunt speciale oricum („piano”, „safe”, „hot tub”, „pool table”…);
 //   3. greutatea scrisă de client: „300 lbs”, „150 kg” (de la 200 lbs în sus);
 //   4. bifa „un obiect de peste 200 lbs” din pasul cu obiectele (o trimite frontend-ul separat).
-import { getSetting, setSetting } from './settings.js';
+
+import { pool } from './db.js';
 
 export const DEFAULT_SPECIAL_ITEMS = [
     { category: "Pianos and musical instruments", items: [
@@ -474,26 +475,6 @@ const segments = (text) => normText(text).split(/[,;.!?\n+|]+|\s-\s/).map((s) =>
 
 /* --------------------------------------------------------------- lista compilată --------------------------------------------------------------- */
 
-/** Textul editabil al listei: „# Categorie” urmat de câte un obiect pe linie (formatul documentului RELOQ). */
-export const listToText = (list) => list.map((c) => [`# ${c.category}`, ...c.items].join('\n')).join('\n\n');
-export function textToList(text) {
-    const out = [];
-    let cur = null;
-    for (const raw of String(text || '').split('\n')) {
-        const line = raw.replace(/^\s*\d+[.)]\s*/, '').trim(); // „116. Slate Pool Table” → „Slate Pool Table”
-        if (!line) continue;
-        if (line.startsWith('#')) {
-            cur = { category: line.replace(/^#+/, '').trim() || 'Other', items: [] };
-            out.push(cur);
-        } else {
-            if (!cur) out.push((cur = { category: 'Special items', items: [] }));
-            if (!cur.items.includes(line)) cur.items.push(line.slice(0, 120));
-        }
-    }
-    return out.filter((c) => c.items.length);
-}
-const linesOf = (text) => [...new Set(String(text || '').split('\n').map((l) => l.trim()).filter(Boolean))].map((l) => l.slice(0, 80));
-
 function entryWords(name) {
     const words = tokens(name.replace(/\([^)]*\)/g, ' ')).filter((w) => !STOP.has(w));
     for (const m of name.matchAll(/\(([^)]*)\)/g)) words.push(...tokens(m[1]).filter((w) => QUALIFIERS.has(w)));
@@ -514,52 +495,65 @@ function compile(config) {
     };
 }
 
-const SETTING = 'special_items';
+/*
+ * Lista stă în tabelul `special_items` (se editează direct în baza de date, ex. phpMyAdmin):
+ *   kind = 'item'    → un obiect (toate cuvintele lui trebuie să apară), grupat pe `category`
+ *   kind = 'keyword' → un cuvânt suficient singur („Piano” prinde orice pian)
+ *   kind = 'exclude' → o frază care NU declanșează („digital piano”, „keep it safe”)
+ *   active = 0       → rândul e ignorat fără să fie șters
+ * La prima pornire tabelul se umple cu lista implicită de mai sus. Schimbările se văd în cel mult un minut.
+ */
+const CACHE_MS = 60 * 1000;
 let cache = null;
 
-/** Lista folosită acum: cea salvată de proprietar sau cea implicită. */
-export async function getSpecialConfig() {
-    if (cache) return cache.config;
-    let saved = null;
+export async function setupSpecialItems() {
+    await pool.query(`CREATE TABLE IF NOT EXISTS special_items (
+        id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        kind ENUM('item','keyword','exclude') NOT NULL DEFAULT 'item',
+        category VARCHAR(120) NULL,
+        name VARCHAR(120) NOT NULL,
+        active TINYINT(1) NOT NULL DEFAULT 1,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE KEY uq_special_items (kind, name)
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
+    const [[{ n }]] = await pool.query('SELECT COUNT(*) AS n FROM special_items');
+    if (n > 0) return;
+    const rows = [
+        ...DEFAULT_SPECIAL_ITEMS.flatMap((c) => c.items.map((name) => ['item', c.category, name.slice(0, 120)])),
+        ...DEFAULT_KEYWORDS.map((name) => ['keyword', null, name]),
+        ...DEFAULT_EXCLUDE.map((name) => ['exclude', null, name])
+    ];
+    await pool.query('INSERT IGNORE INTO special_items (kind, category, name) VALUES ?', [rows]);
+    console.log(`[reloq] Lista obiectelor speciale a fost pusă în baza de date (${rows.length} rânduri).`);
+}
+
+/** Lista activă din baza de date (cu lista implicită ca rezervă dacă tabelul nu e disponibil). */
+async function loadConfig() {
     try {
-        saved = JSON.parse((await getSetting(SETTING)) || 'null');
-    } catch {
-        saved = null;
+        const [rows] = await pool.query('SELECT kind, category, name FROM special_items WHERE active = 1 ORDER BY id');
+        const items = [];
+        for (const r of rows.filter((x) => x.kind === 'item')) {
+            const category = r.category || 'Special items';
+            let cat = items.find((c) => c.category === category);
+            if (!cat) items.push((cat = { category, items: [] }));
+            cat.items.push(r.name);
+        }
+        if (items.length) {
+            return {
+                items,
+                keywords: rows.filter((x) => x.kind === 'keyword').map((x) => x.name),
+                exclude: rows.filter((x) => x.kind === 'exclude').map((x) => x.name)
+            };
+        }
+    } catch (err) {
+        console.warn(`[reloq] Nu am putut citi special_items: ${err.message}`);
     }
-    const config = {
-        items: saved?.items?.length ? saved.items : DEFAULT_SPECIAL_ITEMS,
-        keywords: saved?.keywords || DEFAULT_KEYWORDS,
-        exclude: saved?.exclude || DEFAULT_EXCLUDE,
-        custom: Boolean(saved)
-    };
-    cache = { config, compiled: compile(config) };
-    return config;
+    return { items: DEFAULT_SPECIAL_ITEMS, keywords: DEFAULT_KEYWORDS, exclude: DEFAULT_EXCLUDE };
 }
+
 async function compiled() {
-    if (!cache) await getSpecialConfig();
+    if (!cache || Date.now() - cache.at > CACHE_MS) cache = { at: Date.now(), compiled: compile(await loadConfig()) };
     return cache.compiled;
-}
-
-/** Salvează lista editată în dispecerat (texte cu câte o linie per obiect). null = revine la lista implicită. */
-export async function saveSpecialConfig(input) {
-    const value = input
-        ? JSON.stringify({ items: textToList(input.itemsText), keywords: linesOf(input.keywordsText), exclude: linesOf(input.excludeText) })
-        : '';
-    await setSetting(SETTING, value);
-    cache = null;
-    return getSpecialConfig();
-}
-
-/** Lista în forma editabilă pentru dispecerat. */
-export async function specialConfigForAdmin() {
-    const c = await getSpecialConfig();
-    return {
-        itemsText: listToText(c.items),
-        keywordsText: c.keywords.join('\n'),
-        excludeText: c.exclude.join('\n'),
-        itemCount: c.items.reduce((n, cat) => n + cat.items.length, 0),
-        custom: c.custom
-    };
 }
 
 /* --------------------------------------------------------------- detectarea --------------------------------------------------------------- */

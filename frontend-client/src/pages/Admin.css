@@ -1241,9 +1241,6 @@ a.crm-ghost-btn { display: inline-flex; align-items: center; text-decoration: no
 .special-quote-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .special-quote-row label { display: flex; flex-direction: column; gap: 4px; }
 @media (max-width: 560px) { .special-quote-row { grid-template-columns: 1fr; } }
-.special-items-editor textarea { width: 100%; min-height: 120px; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; }
-.special-items-editor .special-test-row { display: flex; gap: 8px; flex-wrap: wrap; }
-.special-items-editor .special-test-row input { flex: 1 1 220px; }
 .special-card a { color: #fbbf24; font-weight: 600; }
 .special-pay-options { display: flex; flex-direction: column; gap: 6px; }
 .special-pay-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }

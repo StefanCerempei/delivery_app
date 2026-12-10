@@ -31,7 +31,6 @@ import { emailLoginLink } from './driverPortal.js';
 import { revokeDriverSessions } from '../driverAuth.js';
 import { getSettings, setSetting } from '../settings.js';
 import bcrypt from 'bcryptjs';
-import { specialConfigForAdmin, saveSpecialConfig, detectSpecialItems } from '../specialItems.js';
 import { onJobCompleted, requestLaborPayment, markLaborCash, waiveLabor, reopenLabor, setLaborMinutes } from '../labor.js';
 
 const router = Router();
@@ -1031,24 +1030,6 @@ router.post('/orders/:code/special-paid', async (req, res) => {
     if (row.status === 'completed') await sendFinalReceipts(row.code);
     res.json({ order: await loadOrder(req.params.code) });
 });
-
-/* ---------- Lista de obiecte speciale (Pricing → Special items) ---------- */
-router.get('/special-items', async (_req, res) => res.json(await specialConfigForAdmin()));
-router.put('/special-items', requireOwner, async (req, res) => {
-    const body = req.body || {};
-    if (typeof body.itemsText !== 'string' || !body.itemsText.trim()) return res.status(400).json({ error: 'The list of special items cannot be empty.' });
-    if (body.itemsText.length > 60000 || String(body.keywordsText || '').length > 10000 || String(body.excludeText || '').length > 10000) {
-        return res.status(400).json({ error: 'The list is too long.' });
-    }
-    await saveSpecialConfig({ itemsText: body.itemsText, keywordsText: String(body.keywordsText || ''), excludeText: String(body.excludeText || '') });
-    res.json(await specialConfigForAdmin());
-});
-router.post('/special-items/reset', requireOwner, async (_req, res) => {
-    await saveSpecialConfig(null);
-    res.json(await specialConfigForAdmin());
-});
-/** POST /admin/special-items/test — încearcă un text (ex. „we have a piano”) cu lista curentă. */
-router.post('/special-items/test', async (req, res) => res.json(await detectSpecialItems(String(req.body?.text || '').slice(0, 2000))));
 
 /** POST /admin/orders/:code/payment-link — trimite din nou linkul de plată (îl recreează dacă a expirat). */
 router.post('/orders/:code/payment-link', async (req, res) => {
