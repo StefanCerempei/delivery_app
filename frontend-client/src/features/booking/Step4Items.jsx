@@ -126,7 +126,7 @@ const Step4Items = () => {
 
     // „Special Item Moving”: serverul verifică lista (pian, seif, hot tub… sau > 200 lbs) cu lista editabilă din dispecerat
     const heavy = false; // bifa „over 200 lbs” a fost scoasă
-    const [noPhotos, setNoPhotos] = useState(Boolean(bookingData.special?.noPhotos));
+    const noPhotos = false; // opțiunea „Can't take photos now” a fost scoasă
     const [specialItems, setSpecialItems] = useState(bookingData.special?.items || []);
     // „Did you mean Harpsichord?” — cuvinte scrise probabil greșit care ar fi obiecte speciale
     const [typos, setTypos] = useState([]);
@@ -316,15 +316,6 @@ const Step4Items = () => {
                 </div>
             )}
 
-            <PhotoUploader photos={photos} onChange={setPhotos} label={isSpecial ? 'Item photos (required · 1–3)' : undefined} />
-
-            {isSpecial && photos.length === 0 && (
-                <label className="heavy-check special-nophotos">
-                    <input type="checkbox" checked={noPhotos} onChange={(e) => setNoPhotos(e.target.checked)} />
-                    <span>Can't take photos now — text me and I'll send them</span>
-                </label>
-            )}
-
             <div className="items-textarea-group">
                 <label htmlFor="team-notes" className="picker-section-label notes-label team-notes-label">
                     Notes / information for the team
@@ -339,13 +330,15 @@ const Step4Items = () => {
                 />
             </div>
 
+            <PhotoUploader photos={photos} onChange={setPhotos} label={isSpecial ? 'Item photos (required · 1–3)' : undefined} />
+
             {tried && totalCount === 0 && suggestions.length === 0 && !heavy && (
                 <MissingList items={['At least one item — tap an item above or write it under Additional items']} />
             )}
             {tried && pendingTypos.length > 0 && (
                 <MissingList items={pendingTypos.map((t) => `Answer “Did you mean ${t.items.join(', ')}?” above`)} />
             )}
-            {tried && needsPhoto && <MissingList items={['1–3 photos of the special item (or tick “Can\'t take photos now”)']} />}
+            {tried && needsPhoto && <MissingList items={['1–3 photos of the special item']} />}
             <div className="step-footer">
                 <Button onClick={handleContinue} disabled={checking}>
                     {totalCount === 0 && suggestions.length === 0 && !heavy
