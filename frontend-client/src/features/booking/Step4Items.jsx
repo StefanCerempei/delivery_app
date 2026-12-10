@@ -125,13 +125,17 @@ const Step4Items = () => {
     };
 
     // „Special Item Moving”: serverul verifică lista (pian, seif, hot tub… sau > 200 lbs) cu lista editabilă din dispecerat
-    const [heavy, setHeavy] = useState(Boolean(bookingData.special?.heavy));
+    const heavy = false; // bifa „over 200 lbs” a fost scoasă
     const [noPhotos, setNoPhotos] = useState(Boolean(bookingData.special?.noPhotos));
     const [specialItems, setSpecialItems] = useState(bookingData.special?.items || []);
     // „Did you mean Harpsichord?” — cuvinte scrise probabil greșit care ar fi obiecte speciale
     const [typos, setTypos] = useState([]);
     const [rejectedTypos, setRejectedTypos] = useState([]);
-    const pendingTypos = typos.filter((t) => !rejectedTypos.includes(t.typed.toLowerCase()));
+    const pendingTypos = typos.filter(
+        (t, i) =>
+            !rejectedTypos.includes(t.typed.toLowerCase()) &&
+            typos.findIndex((x) => x.typed.toLowerCase() === t.typed.toLowerCase()) === i // „Pian” și „pian” = o singură întrebare
+    );
     // Cât timp întrebăm „Did you mean Piano?”, nu propunem și „1× Pian” ca obiect nou
     const typoWords = pendingTypos.map((t) => t.typed.toLowerCase());
     const shownSuggestions = suggestions.filter((d) => !typoWords.some((w) => (BY_ID[d.id] || d.custom).label.toLowerCase().includes(w)));
@@ -178,7 +182,7 @@ const Step4Items = () => {
         setCustomDefs((prev) =>
             Object.fromEntries(Object.entries(prev).map(([id, d]) => [id, has(d.label) ? { ...d, label: d.label.replace(re, t.suggestion) } : d]))
         );
-        setTypos((list) => list.filter((x) => x !== t));
+        setTypos((list) => list.filter((x) => x.typed.toLowerCase() !== t.typed.toLowerCase()));
     };
     const rejectTypo = (t) => setRejectedTypos((r) => [...r, t.typed.toLowerCase()]);
     const handleContinue = async () => {
@@ -286,17 +290,6 @@ const Step4Items = () => {
                         </button>
                     </div>
                 )}
-                <label htmlFor="team-notes" className="picker-section-label notes-label team-notes-label">
-                    Notes / information for the team
-                </label>
-                <textarea
-                    id="team-notes"
-                    className="items-textarea"
-                    rows={2}
-                    placeholder="e.g., narrow driveway, 3rd floor walk-up, fragile items, things that need disassembly"
-                    value={teamNotes}
-                    onChange={(e) => setTeamNotes(e.target.value)}
-                />
                 {pendingTypos.map((t) => (
                     <div key={t.typed} className="special-banner typo-banner" role="status">
                         <p className="typo-q">
@@ -312,10 +305,6 @@ const Step4Items = () => {
                         </div>
                     </div>
                 ))}
-                <label className="heavy-check">
-                    <input type="checkbox" checked={heavy} onChange={(e) => setHeavy(e.target.checked)} />
-                    <span>One of my items weighs over 200 lbs</span>
-                </label>
             </div>
 
             {isSpecial && (
@@ -335,6 +324,20 @@ const Step4Items = () => {
                     <span>Can't take photos now — text me and I'll send them</span>
                 </label>
             )}
+
+            <div className="items-textarea-group">
+                <label htmlFor="team-notes" className="picker-section-label notes-label team-notes-label">
+                    Notes / information for the team
+                </label>
+                <textarea
+                    id="team-notes"
+                    className="items-textarea"
+                    rows={2}
+                    placeholder="e.g., narrow driveway, 3rd floor walk-up, fragile items, things that need disassembly"
+                    value={teamNotes}
+                    onChange={(e) => setTeamNotes(e.target.value)}
+                />
+            </div>
 
             {tried && totalCount === 0 && suggestions.length === 0 && !heavy && (
                 <MissingList items={['At least one item — tap an item above or write it under Additional items']} />
