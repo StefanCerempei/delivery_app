@@ -162,7 +162,6 @@ const Step4Items = () => {
         };
     }, [liveText, heavy, dismissed]);
     const isSpecial = specialItems.length > 0;
-    const needsPhoto = isSpecial && photos.length === 0 && !noPhotos;
 
     const [tried, setTried] = useState(false);
     const [checking, setChecking] = useState(false);
@@ -206,7 +205,6 @@ const Step4Items = () => {
         } finally {
             setChecking(false);
         }
-        if (found.length > 0 && photos.length === 0 && !noPhotos) return setTried(true);
         updateBookingData({
             items: finalItems,
             itemsNotes: notes.trim(),
@@ -330,7 +328,7 @@ const Step4Items = () => {
                 />
             </div>
 
-            <PhotoUploader photos={photos} onChange={setPhotos} label={isSpecial ? 'Item photos (required · 1–3)' : undefined} />
+            <PhotoUploader photos={photos} onChange={setPhotos} label={isSpecial ? 'Item photos (recommended · 1–3)' : undefined} />
 
             {tried && totalCount === 0 && suggestions.length === 0 && !heavy && (
                 <MissingList items={['At least one item — tap an item above or write it under Additional items']} />
@@ -338,7 +336,6 @@ const Step4Items = () => {
             {tried && pendingTypos.length > 0 && (
                 <MissingList items={pendingTypos.map((t) => `Answer “Did you mean ${t.items.join(', ')}?” above`)} />
             )}
-            {tried && needsPhoto && <MissingList items={['1–3 photos of the special item']} />}
             <div className="step-footer">
                 <Button onClick={handleContinue} disabled={checking}>
                     {totalCount === 0 && suggestions.length === 0 && !heavy
