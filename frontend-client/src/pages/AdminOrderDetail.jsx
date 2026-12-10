@@ -15,6 +15,31 @@ import './Admin.css';
 
 const STATUS_ACTIONS = ['confirmed', 'en_route', 'completed', 'cancelled'];
 
+/** Bara de sus: înapoi (unde era dispecerul) + scurtături către secțiunile dispeceratului. */
+const QUICK_LINKS = [
+    ['schedule', 'Schedule'],
+    ['orders', 'Orders'],
+    ['tasks', 'Tasks'],
+    ['new_order', '+ New order']
+];
+const RecordNav = () => {
+    const navigate = useNavigate();
+    return (
+        <nav className="record-nav" aria-label="Dispatch">
+            <button type="button" className="record-nav-back" onClick={() => navigate('/admin/dashboard')}>
+                <span aria-hidden="true">←</span> Back to dispatch
+            </button>
+            <div className="record-nav-links">
+                {QUICK_LINKS.map(([id, label]) => (
+                    <Link key={id} to={`/admin/dashboard?view=${id}`} className="record-nav-link">
+                        {label}
+                    </Link>
+                ))}
+            </div>
+        </nav>
+    );
+};
+
 const Row = ({ label, children }) => (
     <div className="record-row">
         <span className="record-label">{label}</span>
@@ -801,7 +826,7 @@ const AdminOrderDetail = () => {
     if (error && !order) {
         return (
             <div className="crm-record">
-                <Link to="/admin/dashboard" className="crm-back">← Back to dispatch</Link>
+                <RecordNav />
                 <p className="form-inline-error">{error}</p>
             </div>
         );
@@ -822,7 +847,7 @@ const AdminOrderDetail = () => {
 
     return (
         <div className="crm-record">
-            <Link to="/admin/dashboard" className="crm-back">← Back to dispatch</Link>
+            <RecordNav />
 
             <div className="record-header">
                 <div>

@@ -1259,3 +1259,32 @@ a.crm-ghost-btn { display: inline-flex; align-items: center; text-decoration: no
 }
 .special-pay-option.active { border-color: #f59e0b; background-color: rgba(245, 158, 11, 0.14); color: #fcd34d; }
 .special-collect { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+
+/* Pagina comenzii: bara de sus cu Înapoi + scurtături */
+.record-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 20px; }
+.record-nav-back,
+.record-nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 16px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background-color: var(--surface);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    transition: border-color 0.18s, background-color 0.18s;
+}
+.record-nav-back span { color: var(--accent); font-weight: 800; }
+.record-nav-back:hover,
+.record-nav-link:hover { border-color: var(--accent); background-color: var(--surface-2); }
+.record-nav-links { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 560px) {
+    .record-nav-links { width: 100%; }
+    .record-nav-link { flex: 1 1 auto; justify-content: center; padding: 0 10px; }
+}

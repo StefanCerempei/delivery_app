@@ -64,7 +64,17 @@ const AdminDashboard = () => {
     const [drivers, setDrivers] = useState([]);
     // Crește la fiecare reîncărcare, ca și calendarul să se reîmprospăteze
     const [refreshKey, setRefreshKey] = useState(0);
-    const [view, setView] = useState('overview'); // overview | orders | drivers | customers
+    // Secțiunea deschisă: din ?view= (butoanele din pagina comenzii) sau ultima vizitată în tab-ul curent
+    const [view, setView] = useState(() => {
+        const fromUrl = new URLSearchParams(window.location.search).get('view');
+        let last = null;
+        try {
+            last = sessionStorage.getItem('reloq_admin_view');
+        } catch {
+            /* fără stocare */
+        }
+        return fromUrl || last || 'overview';
+    }); // overview | orders | drivers | customers
     const [newOrderCustomer, setNewOrderCustomer] = useState(null); // comandă nouă din fișa clientului
     const [openCustomerId, setOpenCustomerId] = useState(null); // fișa deschisă din Leads
     const [statusFilter, setStatusFilter] = useState('all');
@@ -198,6 +208,15 @@ const AdminDashboard = () => {
         { id: 'leads', label: 'Leads', icon: '↺' },
         { id: 'team', label: 'Team', icon: '☺', owner: true }
     ].filter((n) => isOwner || !n.owner);
+
+    useEffect(() => {
+        try {
+            sessionStorage.setItem('reloq_admin_view', view);
+        } catch {
+            /* fără stocare */
+        }
+        if (new URLSearchParams(window.location.search).get('view')) window.history.replaceState(null, '', window.location.pathname);
+    }, [view]);
 
     // Dispecerul pornește din Schedule (nu are Overview / Customers)
     useEffect(() => {
