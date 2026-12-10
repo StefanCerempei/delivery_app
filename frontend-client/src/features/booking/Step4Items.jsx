@@ -8,12 +8,15 @@ import { detectItems } from '../../data/itemDetector';
 import { api } from '../../api/client';
 
 
-/** Combină obiectele alese cu notele scrise, pentru câmpul itemsDescription al comenzii. */
-function buildDescription(items, notes) {
-    const list = itemsToText(items);
-    const extra = notes.trim();
-    if (list && extra) return `${list}. Notes: ${extra}`;
-    return list || extra;
+/**
+ * Combină obiectele alese, obiectele scrise la „Additional items” și notițele pentru echipă,
+ * pentru câmpul itemsDescription al comenzii.
+ */
+function buildDescription(items, extra, teamNotes = '') {
+    const parts = [itemsToText(items), extra.trim() ? `Additional items: ${extra.trim()}` : ''].filter(Boolean);
+    const note = teamNotes.trim();
+    if (note) parts.push(`Notes: ${note}`);
+    return parts.join('. ');
 }
 
 /** Amestec stabil (Fisher–Yates) — obiectele apar în ordine aleatorie, dar fixă per vizită. */
@@ -29,7 +32,9 @@ function shuffled(arr) {
 const Step4Items = () => {
     const { bookingData, updateBookingData, nextStep } = useBooking();
     const [items, setItems] = useState(bookingData.items || []);
+    // „Additional items” (de aici vin sugestiile de obiecte) și „Notes / information for the team”
     const [notes, setNotes] = useState(bookingData.itemsNotes || '');
+    const [teamNotes, setTeamNotes] = useState(bookingData.teamNotes || '');
     // Pozele stau în rezervare (și în IndexedDB), ca să nu se piardă la reîncărcare sau la intrarea în cont
     const photos = bookingData.photos || [];
     const setPhotos = (list) => updateBookingData({ photos: list });
@@ -56,6 +61,11 @@ const Step4Items = () => {
         const t = setTimeout(() => setDebouncedNotes(notes), 350);
         return () => clearTimeout(t);
     }, [notes]);
+    const [debouncedTeam, setDebouncedTeam] = useState(teamNotes);
+    useEffect(() => {
+        const t = setTimeout(() => setDebouncedTeam(teamNotes), 350);
+        return () => clearTimeout(t);
+    }, [teamNotes]);
     // Scoaterea unui obiect contează doar cât timp notițele încă îl pomenesc: dacă clientul șterge
     // cuvântul și îl scrie din nou („piano”), obiectul revine
     useEffect(() => {
@@ -122,7 +132,11 @@ const Step4Items = () => {
     const [typos, setTypos] = useState([]);
     const [rejectedTypos, setRejectedTypos] = useState([]);
     const pendingTypos = typos.filter((t) => !rejectedTypos.includes(t.typed.toLowerCase()));
-    const liveText = buildDescription(withSuggestions(), debouncedNotes);
+    // Cât timp întrebăm „Did you mean Piano?”, nu propunem și „1× Pian” ca obiect nou
+    const typoWords = pendingTypos.map((t) => t.typed.toLowerCase());
+    const shownSuggestions = suggestions.filter((d) => !typoWords.some((w) => (BY_ID[d.id] || d.custom).label.toLowerCase().includes(w)));
+    // Obiectele speciale se caută peste tot, inclusiv în notițele pentru echipă („it's a piano”)
+    const liveText = buildDescription(withSuggestions(), debouncedNotes, debouncedTeam);
     useEffect(() => {
         if (!liveText.trim() && !heavy) {
             setTypos([]);
@@ -157,6 +171,9 @@ const Step4Items = () => {
         const fixed = notes.replace(re, t.suggestion);
         setNotes(fixed);
         setDebouncedNotes(fixed);
+        const fixedTeam = teamNotes.replace(re, t.suggestion);
+        setTeamNotes(fixedTeam);
+        setDebouncedTeam(fixedTeam);
         setItems((prev) => prev.map((it) => (has(it.label) ? { ...it, label: it.label.replace(re, t.suggestion) } : it)));
         setCustomDefs((prev) =>
             Object.fromEntries(Object.entries(prev).map(([id, d]) => [id, has(d.label) ? { ...d, label: d.label.replace(re, t.suggestion) } : d]))
@@ -167,7 +184,7 @@ const Step4Items = () => {
     const handleContinue = async () => {
         const finalItems = withSuggestions();
         if (finalItems.length === 0 && !heavy) return setTried(true);
-        const description = buildDescription(finalItems, notes) || 'Item over 200 lbs';
+        const description = buildDescription(finalItems, notes, teamNotes) || 'Item over 200 lbs';
         // Verificare finală (dacă clientul a apăsat înainte să vină răspunsul)
         let found = specialItems;
         setChecking(true);
@@ -189,6 +206,7 @@ const Step4Items = () => {
         updateBookingData({
             items: finalItems,
             itemsNotes: notes.trim(),
+            teamNotes: teamNotes.trim(),
             itemsDescription: description,
             vehicle: null,
             priceEstimate: null,
@@ -246,21 +264,21 @@ const Step4Items = () => {
             </div>
 
             <div className="items-textarea-group">
-                <label htmlFor="items-notes" className="picker-section-label notes-label">Additional Items / Notes / Any information we should know</label>
+                <label htmlFor="items-notes" className="picker-section-label notes-label">Additional items</label>
                 <textarea
                     id="items-notes"
                     className="items-textarea"
-                    rows={3}
-                    placeholder="e.g., anything heavy or fragile, items that need disassembly, narrow driveway."
+                    rows={2}
+                    placeholder="Anything not listed above, e.g., treadmill, 2 nightstands, standing mirror"
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                 />
-                {suggestions.length > 0 && (
+                {shownSuggestions.length > 0 && (
                     <div className="item-detect" role="status">
                         <div className="item-detect-text">
-                            <strong>We found in your notes:</strong>
+                            <strong>We found:</strong>
                             <span>
-                                {suggestions.map((d) => `${d.qty}× ${(BY_ID[d.id] || d.custom).label}`).join(', ')}
+                                {shownSuggestions.map((d) => `${d.qty}× ${(BY_ID[d.id] || d.custom).label}`).join(', ')}
                             </span>
                         </div>
                         <button type="button" className="item-detect-add" onClick={addSuggestions}>
@@ -268,27 +286,37 @@ const Step4Items = () => {
                         </button>
                     </div>
                 )}
+                <label htmlFor="team-notes" className="picker-section-label notes-label team-notes-label">
+                    Notes / information for the team
+                </label>
+                <textarea
+                    id="team-notes"
+                    className="items-textarea"
+                    rows={2}
+                    placeholder="e.g., narrow driveway, 3rd floor walk-up, fragile items, things that need disassembly"
+                    value={teamNotes}
+                    onChange={(e) => setTeamNotes(e.target.value)}
+                />
+                {pendingTypos.map((t) => (
+                    <div key={t.typed} className="special-banner typo-banner" role="status">
+                        <p className="typo-q">
+                            You wrote “{t.typed}”. Did you mean <strong>{t.items.join(', ')}</strong>?
+                        </p>
+                        <div className="typo-actions">
+                            <button type="button" className="item-detect-add typo-yes" onClick={() => acceptTypo(t)}>
+                                Yes, {t.items[0]}
+                            </button>
+                            <button type="button" className="typo-no" onClick={() => rejectTypo(t)}>
+                                No
+                            </button>
+                        </div>
+                    </div>
+                ))}
                 <label className="heavy-check">
                     <input type="checkbox" checked={heavy} onChange={(e) => setHeavy(e.target.checked)} />
                     <span>One of my items weighs over 200 lbs</span>
                 </label>
             </div>
-
-            {pendingTypos.map((t) => (
-                <div key={t.typed} className="special-banner typo-banner" role="status">
-                    <p className="typo-q">
-                        You wrote “{t.typed}”. Did you mean <strong>{t.items.join(', ')}</strong>?
-                    </p>
-                    <div className="typo-actions">
-                        <button type="button" className="item-detect-add typo-yes" onClick={() => acceptTypo(t)}>
-                            Yes, {t.items[0]}
-                        </button>
-                        <button type="button" className="typo-no" onClick={() => rejectTypo(t)}>
-                            No
-                        </button>
-                    </div>
-                </div>
-            ))}
 
             {isSpecial && (
                 <div className="special-banner" role="status">
@@ -309,7 +337,7 @@ const Step4Items = () => {
             )}
 
             {tried && totalCount === 0 && suggestions.length === 0 && !heavy && (
-                <MissingList items={['At least one item — tap an item above or write it in the notes']} />
+                <MissingList items={['At least one item — tap an item above or write it under Additional items']} />
             )}
             {tried && pendingTypos.length > 0 && (
                 <MissingList items={pendingTypos.map((t) => `Answer “Did you mean ${t.items.join(', ')}?” above`)} />

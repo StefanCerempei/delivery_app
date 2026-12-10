@@ -2857,3 +2857,5 @@ html, body { overscroll-behavior-y: none; }
     font-weight: 700;
     cursor: pointer;
 }
+.team-notes-label { margin-top: 18px; }
+.items-textarea-group .typo-banner { margin: 12px 0 0; }

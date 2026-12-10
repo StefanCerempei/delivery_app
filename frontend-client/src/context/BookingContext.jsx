@@ -18,7 +18,8 @@ const EMPTY_BOOKING = {
     vehicle: null, // 'courier' | 'lite' | 'pickup' | 'van'
     priceEstimate: null, // estimarea de la server pentru vehiculul ales
     items: [], // [{ id, label, size, qty }] alese din catalog
-    itemsNotes: '', // note de acces opționale
+    itemsNotes: '', // „Additional items” scrise de client
+    teamNotes: '', // „Notes / information for the team”
     // Etaj, lift, apartament, note de acces — pentru fiecare adresă
     pickupDetails: { unit: '', floor: '', elevator: null, notes: '' },
     dropoffDetails: { unit: '', floor: '', elevator: null, notes: '' },

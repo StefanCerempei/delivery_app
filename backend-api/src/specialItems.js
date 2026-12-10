@@ -12,7 +12,17 @@
 //   3. greutatea scrisă de client: „300 lbs”, „150 kg” (de la 200 lbs în sus);
 //   4. bifa „un obiect de peste 200 lbs” din pasul cu obiectele (o trimite frontend-ul separat).
 
+import { createRequire } from 'node:module';
 import { pool } from './db.js';
+
+// Cuvintele englezești obișnuite (SCOWL, dimensiunea 35 — licență liberă): un cuvânt real („sale”, „save”,
+// „fault”) nu e o greșeală de scriere, deci nu întrebăm „Did you mean Safe?”
+const require = createRequire(import.meta.url);
+const ENGLISH = new Set(
+    ['american-words-10', 'american-words-20', 'american-words-35', 'english-words-10', 'english-words-20', 'english-words-35'].flatMap((f) =>
+        require(`wordlist-english/${f}.json`).map((w) => w.toLowerCase())
+    )
+);
 
 export const DEFAULT_SPECIAL_ITEMS = [
     { category: "Pianos and musical instruments", items: [
@@ -653,12 +663,6 @@ function editDistance(a, b, max) {
     return d[a.length][b.length];
 }
 
-// Cuvinte obișnuite foarte apropiate de unele obiecte speciale („fault” ~ „vault”): nu le corectăm
-const COMMON_WORDS = new Set([
-    'fault', 'faults', 'status', 'statues', 'bathe', 'latte', 'lather', 'sales', 'organic', 'organize', 'pianist', 'saved', 'saves',
-    'tables', 'stable', 'cable', 'cables', 'label', 'labels', 'bottle', 'little', 'lattes', 'trailer', 'printer', 'pinball'
-]);
-
 function vocabularyOf(c) {
     if (c.vocab) return c.vocab;
     const words = new Set();
@@ -668,18 +672,16 @@ function vocabularyOf(c) {
     return c.vocab;
 }
 
-/** Cuvântul din listă cel mai apropiat de unul scris greșit (cuvinte de minim 4 litere). */
+/**
+ * Cuvântul din listă cel mai apropiat de unul scris greșit (minim 4 litere):
+ * o greșeală (literă lipsă / în plus / greșită / două inversate) până la 7 litere, două de la 8 litere în sus.
+ */
 function closestWord(word, vocab) {
-    // Cuvinte de 4 litere: doar două litere inversate („saef” → „safe”), altfel prea multe potriviri întâmplătoare
-    if (word.length === 4) {
-        const sorted = [...word].sort().join('');
-        return vocab.find((v) => v.length === 4 && v !== word && [...v].sort().join('') === sorted && editDistance(word, v, 1) === 1) || null;
-    }
     const max = word.length >= 8 ? 2 : 1;
     let best = null;
     let bestD = max + 1;
     for (const v of vocab) {
-        if (v[0] !== word[0] && max > 1) continue; // la 2 greșeli cerem aceeași primă literă
+        if (max > 1 && v[0] !== word[0]) continue; // la 2 greșeli cerem aceeași primă literă
         const dist = editDistance(word, v, max);
         if (dist > 0 && dist < bestD) {
             best = v;
@@ -697,7 +699,8 @@ function typoSuggestions(text, c, found, ignore) {
         const raw = m[0];
         const low = raw.toLowerCase();
         const w = singular(low);
-        if (known.has(w) || known.has(low) || COMMON_WORDS.has(low) || corrections.has(raw)) continue;
+        // Un cuvânt englezesc real nu e o greșeală (dar „pian”, „tabel”, „saef” nu sunt cuvinte)
+        if (known.has(w) || known.has(low) || ENGLISH.has(low) || ENGLISH.has(w) || corrections.has(raw)) continue;
         const fix = closestWord(w, vocab);
         if (fix) corrections.set(raw, fix);
     }
