@@ -5,7 +5,8 @@ import { api, orderPhotoUrl, receiptPdfUrl, signatureUrl } from '../api/client';
 import PhotoGallery from '../components/PhotoGallery';
 import AdminOrderEditor from './AdminOrderEditor';
 import { PageLoader } from '../components/Spinner';
-import { STATUS_LABELS } from './AdminDashboard';
+import { STATUS_LABELS, SpecialBadge, specialBadgeText } from './AdminDashboard';
+import { VEHICLES } from '../data/vehicles';
 import { describeDetails } from '../components/LocationDetails';
 import { useAuth } from '../context/AuthContext';
 import { TaskList } from './AdminTasks';
@@ -49,7 +50,8 @@ const LABOR_STATUS = {
     requested: 'Payment requested from the customer',
     paid: 'Paid online',
     paid_cash: 'Paid in cash',
-    waived: 'Waived (no charge)'
+    waived: 'Waived (no charge)',
+    included: 'Included in the fixed price'
 };
 
 /** Rambursări: lista și (doar proprietarul) o rambursare nouă, totală sau parțială. */
@@ -198,7 +200,7 @@ const SignaturesAndReceipt = ({ order, isOwner }) => {
             setBusy(false);
         }
     };
-    const settled = ['paid', 'paid_cash', 'waived'].includes(order.laborBilling?.status);
+    const settled = ['paid', 'paid_cash', 'waived', 'included'].includes(order.laborBilling?.status);
     const [reviewSentAt, setReviewSentAt] = useState(order.reviewRequestedAt);
     useEffect(() => setReviewSentAt(order.reviewRequestedAt), [order.reviewRequestedAt]);
     const askReview = async () => {
@@ -394,6 +396,90 @@ const PaymentLinkBox = ({ order, onUpdated }) => {
     );
 };
 
+/**
+ * „Special Item Moving”: dispecerul sună clientul, pune prețul fix (+ vehiculul) și trimite linkul de plată.
+ * Prețul fix include echipa, echipamentul și transportul — fără manoperă pe minut.
+ */
+const SpecialQuoteCard = ({ order, onUpdated }) => {
+    const sp = order.special;
+    const [amount, setAmount] = useState(sp.quoteAmount != null ? String(sp.quoteAmount) : '');
+    const [vehicle, setVehicle] = useState(order.vehicle?.id || 'large_truck');
+    const [busy, setBusy] = useState(false);
+    const [msg, setMsg] = useState('');
+    const [err, setErr] = useState('');
+    const waiting = order.status === 'pending_payment';
+    const submit = async (e) => {
+        e.preventDefault();
+        setErr('');
+        setMsg('');
+        const value = Number(String(amount).replace(/[$,\s]/g, ''));
+        if (!Number.isFinite(value) || value < 1) return setErr('Enter the fixed price in dollars, e.g. 650.');
+        setBusy(true);
+        try {
+            const res = await api.adminQuote(order.id, { amount: value, vehicle, send: true });
+            onUpdated(res.order);
+            setMsg(res.emailed ? `Fixed price saved — payment link emailed to ${order.customer?.email}.` : 'Fixed price saved and payment link created. Copy it below and text it to the customer.');
+        } catch (e2) {
+            if (e2.data?.order) onUpdated(e2.data.order);
+            setErr(e2.message);
+        } finally {
+            setBusy(false);
+        }
+    };
+    return (
+        <div className="admin-card special-card">
+            <div className="special-card-head">
+                <h3>Special item move</h3>
+                <SpecialBadge order={order} />
+            </div>
+            <Row label="Special items">{sp.items.join(', ') || '—'}</Row>
+            <Row label="Customer phone">
+                {order.customer?.phone ? <a href={`tel:${order.customer.phone.replace(/[^\d+]/g, '')}`}>{order.customer.phone}</a> : '—'}
+            </Row>
+            <Row label="Preferred time">{order.scheduleText}</Row>
+            <Row label="Photos">
+                {order.photoIds?.length
+                    ? `${order.photoIds.length} added (see Item photos)`
+                    : sp.noPhotos
+                      ? 'None yet — the customer asked to send them by text'
+                      : 'None'}
+            </Row>
+            {waiting ? (
+                <form className="special-quote-form" onSubmit={submit}>
+                    <p className="record-sub">
+                        Call the customer, agree on the fixed price (crew + equipment + transportation, no per-minute labor), the vehicle and
+                        the time. Change the date in “Edit order” if needed. Saving sends the payment link by email.
+                    </p>
+                    <div className="special-quote-row">
+                        <label>
+                            <span className="crm-field-label">Fixed price ($)</span>
+                            <input className="reloq-input" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="e.g. 650" />
+                        </label>
+                        <label>
+                            <span className="crm-field-label">Vehicle</span>
+                            <select className="reloq-input" value={vehicle} onChange={(e) => setVehicle(e.target.value)}>
+                                {VEHICLES.map((v) => (
+                                    <option key={v.id} value={v.id}>
+                                        {v.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                    </div>
+                    <button className="crm-primary-btn" disabled={busy}>
+                        {busy ? 'Saving…' : sp.quoted ? 'Update price & email new link' : 'Save price & email payment link'}
+                    </button>
+                    {msg && <p className="driver-msg">{msg}</p>}
+                    {err && <p className="form-inline-error">{err}</p>}
+                    {sp.quoted && <PaymentLinkBox order={order} onUpdated={onUpdated} />}
+                </form>
+            ) : (
+                <Row label="Fixed price">{sp.quoteAmount != null ? `${formatMoney(sp.quoteAmount)} · labor included` : '—'}</Row>
+            )}
+        </div>
+    );
+};
+
 /** Manopera: timpul măsurat, corectarea minutelor, aprobarea cererii de plată, cash / fără taxă. */
 const LaborBilling = ({ order, onUpdated }) => {
     const b = order.laborBilling || { status: 'none' };
@@ -439,7 +525,7 @@ const LaborBilling = ({ order, onUpdated }) => {
             </Row>
             <div className="record-total">
                 <span>Labor</span>
-                <strong>{b.amount != null && b.status !== 'waived' ? formatMoney(b.amount) : '—'}</strong>
+                <strong>{b.amount != null && !['waived', 'included'].includes(b.status) ? formatMoney(b.amount) : '—'}</strong>
             </div>
             <p className={`labor-state ${b.status}`}>
                 {b.status === 'paid_cash' && b.method === 'check' ? 'Paid by check' : LABOR_STATUS[b.status] || b.status}
@@ -667,7 +753,11 @@ const AdminOrderDetail = () => {
                     <span className="record-sub">Created {new Date(order.createdAt).toLocaleString('en-US', { timeZone: 'America/New_York' })}</span>
                 </div>
                 <div className="record-header-right">
-                    <span className={`status-badge ${order.status}`}>{STATUS_LABELS[order.status] || order.status}</span>
+                    {specialBadgeText(order) ? (
+                        <SpecialBadge order={order} />
+                    ) : (
+                        <span className={`status-badge ${order.status}`}>{STATUS_LABELS[order.status] || order.status}</span>
+                    )}
                     {!editing && !['completed', 'cancelled'].includes(order.status) && (
                         <button className="crm-ghost-btn" onClick={() => (setEditing(true), setEditMsg(''))}>
                             ✏️ Edit order
@@ -696,6 +786,8 @@ const AdminOrderDetail = () => {
                 />
             )}
             {editMsg && <p className="driver-msg edit-msg">{editMsg}</p>}
+
+            {order.special && <SpecialQuoteCard order={order} onUpdated={(o) => applyOrder(o, { keepNotes: true })} />}
 
             <div className="record-actions">
                 <span className="record-actions-label">Set status</span>

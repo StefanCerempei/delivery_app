@@ -64,6 +64,12 @@ export async function requestLaborPayment(code) {
 export async function onJobCompleted(code) {
     const row = await loadRow(code);
     if (!row || row.status !== 'completed' || row.labor_status !== 'none') return;
+    if (Number(row.special_request)) {
+        // Preț fix: nu se facturează timp; jobul e închis → chitanța finală și cererea de review
+        await pool.query("UPDATE orders SET labor_status = 'included', labor_cents = 0 WHERE id = ? AND labor_status = 'none'", [row.id]);
+        await sendFinalReceipts(row.code);
+        return;
+    }
     const amount = laborCents(row);
     if (!amount) return; // fără timp măsurat: dispecerul introduce minutele
     await pool.query("UPDATE orders SET labor_status = 'pending_review', labor_cents = ? WHERE id = ? AND labor_status = 'none'", [

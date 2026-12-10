@@ -24,7 +24,8 @@ const EMPTY_BOOKING = {
     dropoffDetails: { unit: '', floor: '', elevator: null, notes: '' },
     scheduledTime: null, // { dateStr, slotId, dateLabel, slotLabel } — doar programat, de mâine încolo
     itemsDescription: '',
-    photos: []
+    photos: [],
+    special: null // { items, heavy, noPhotos } — obiecte speciale: fără vehicul / plată, prețul îl dăm la telefon
 };
 
 // Rezervarea în curs se păstrează în tab-ul curent (sessionStorage), ca să nu se piardă
@@ -107,11 +108,19 @@ export const BookingProvider = ({ children }) => {
         setBookingData((prev) => ({ ...prev, ...(typeof newData === 'function' ? newData(prev) : newData) }));
     }, []);
 
-    const nextStep = () => {
+    // La cererile speciale pasul „Vehicle” (3) se sare: vehiculul îl alege dispecerul după apel
+    const skipVehicle = Boolean(bookingData.special);
+    // opts.skipVehicle: pasul Items știe deja rezultatul înainte ca starea să se actualizeze
+    const nextStep = (opts) => {
         setPinMode(null);
-        setCurrentStep((p) => Math.min(p + 1, 5));
+        const skip = typeof opts?.skipVehicle === 'boolean' ? opts.skipVehicle : skipVehicle;
+        setCurrentStep((p) => Math.min(p + 1 === 3 && skip ? 4 : p + 1, 5));
     };
-    const prevStep = () => setCurrentStep((p) => Math.max(p - 1, 1));
+    // Draft vechi / altă cale ajunsă pe „Vehicle” la o cerere specială → mergem la Schedule
+    useEffect(() => {
+        if (skipVehicle && currentStep === 3) setCurrentStep(4);
+    }, [skipVehicle, currentStep]);
+    const prevStep = () => setCurrentStep((p) => Math.max(p - 1 === 3 && skipVehicle ? 2 : p - 1, 1));
 
     const setCompletedOrder = (order) => {
         clearDraft();

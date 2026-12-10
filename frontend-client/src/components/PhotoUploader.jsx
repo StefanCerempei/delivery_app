@@ -5,7 +5,7 @@ import Spinner from './Spinner';
 const MAX_PHOTOS = 5;
 const MAX_SIZE_MB = 25; // înainte de comprimare (pozele de telefon pot fi mari)
 
-const PhotoUploader = ({ photos = [], onChange }) => {
+const PhotoUploader = ({ photos = [], onChange, label = 'Item photos (optional)' }) => {
     const [isDragging, setIsDragging] = useState(false);
     const [error, setError] = useState('');
     const [preparing, setPreparing] = useState(0);
@@ -76,7 +76,7 @@ const PhotoUploader = ({ photos = [], onChange }) => {
     return (
         <div className="photo-uploader-block">
             <div className="uploader-label-row">
-                <span className="picker-section-label">ITEM PHOTOS (OPTIONAL)</span>
+                <span className="picker-section-label">{label.toUpperCase()}</span>
                 <span className="photo-counter">
           {photos.length}/{MAX_PHOTOS}
         </span>

@@ -39,8 +39,10 @@ function schedulePayload(scheduledTime) {
 }
 
 const Step5Pay = () => {
-    const { bookingData, user, authChecked, registerUser, loginUser, logoutUser, setCompletedOrder, paymentNotice, setPaymentNotice, setCurrentStep } =
+    const { bookingData, updateBookingData, user, authChecked, registerUser, loginUser, logoutUser, setCompletedOrder, paymentNotice, setPaymentNotice, setCurrentStep } =
         useBooking();
+    // „Special Item Moving”: cerere fără plată — prețul fix, vehiculul și ora le confirmăm la telefon
+    const special = bookingData.special;
 
     const [authMode, setAuthMode] = useState('register');
     // Ora aleasă a fost rezervată între timp de alt client → buton înapoi la alegerea orei
@@ -167,16 +169,20 @@ const Step5Pay = () => {
                 dropoff: toLocation(bookingData.dropoff),
                 pickupDetails: cleanDetails(bookingData.pickupDetails),
                 dropoffDetails: cleanDetails(bookingData.dropoffDetails),
-                vehicle: bookingData.vehicle,
+                ...(special
+                    ? { special: { heavy: Boolean(special.heavy), noPhotos: Boolean(special.noPhotos) } }
+                    : { vehicle: bookingData.vehicle }),
                 schedule,
                 itemsDescription: bookingData.itemsDescription,
                 photosCount: bookingData.photos?.length || 0,
-                ...(discount ? { discountCode: discount.code } : {}),
+                ...(discount && !special ? { discountCode: discount.code } : {}),
                 acceptTerms: true
             });
             await uploadPhotos(res.order.id);
             setOrder(res.order);
-            if (res.clientSecret) {
+            if (res.special) {
+                setCompletedOrder(res.order); // cererea specială: fără plată acum, vă sunăm cu prețul fix
+            } else if (res.clientSecret) {
                 setClientSecret(res.clientSecret);
             } else {
                 setCompletedOrder(res.order); // fără plată online: comanda rămâne „pending_payment”
@@ -184,6 +190,13 @@ const Step5Pay = () => {
         } catch (err) {
             if (err.data?.code === 'EMAIL_NOT_VERIFIED') refresh();
             if (err.data?.code === 'SLOT_TAKEN') setSlotTaken(true);
+            if (err.data?.code === 'SPECIAL_ITEMS') {
+                // Serverul a găsit obiecte speciale: trecem pe cererea fără plată
+                updateBookingData({ special: { items: err.data.items || [], heavy: false, noPhotos: !(bookingData.photos || []).length } });
+                setOrderError('');
+                setPaymentNotice(`We found special items (${(err.data.items || []).join(', ')}). They need a fixed-price quote by phone — just send your request, nothing to pay now.`);
+                return;
+            }
             if (err.data?.code === 'DISCOUNT_INVALID') {
                 setDiscount(null);
                 setDiscountError(err.message);
@@ -231,21 +244,32 @@ const Step5Pay = () => {
     return (
         <div className="step-container">
             <div className="step-heading">
-                <h1>Account & Payment</h1>
-                <p className="subtitle">Create your RELOQ account for live crew tracking and complete your booking.</p>
+                <h1>{special ? 'Account & Request' : 'Account & Payment'}</h1>
+                <p className="subtitle">
+                    {special
+                        ? "Send your special item request — we'll call you with a fixed price. Nothing to pay now."
+                        : 'Create your RELOQ account for live crew tracking and complete your booking.'}
+                </p>
             </div>
 
             {/* 1. Rezumat comandă */}
             <div className="checkout-recap-card">
                 <div className="recap-top-row">
                     <div>
-                        <span className="recap-vehicle">{selectedVehicle?.name || 'RELOQ'}</span>
-                        <span className="recap-sub">{scheduleText}</span>
+                        <span className="recap-vehicle">{special ? 'Special item move' : selectedVehicle?.name || 'RELOQ'}</span>
+                        <span className="recap-sub">{special ? `${special.items.join(', ')} • ${scheduleText}` : scheduleText}</span>
                     </div>
-                    <span className="recap-price">
-                        {formatPrice(totalAmount)}
-                        <small className="recap-price-note">due at booking</small>
-                    </span>
+                    {special ? (
+                        <span className="recap-price recap-price-special">
+                            Fixed price
+                            <small className="recap-price-note">set after our call</small>
+                        </span>
+                    ) : (
+                        <span className="recap-price">
+                            {formatPrice(totalAmount)}
+                            <small className="recap-price-note">due at booking</small>
+                        </span>
+                    )}
                 </div>
                 <div className="recap-addresses">
                     <div className="recap-addr-line">
@@ -266,8 +290,8 @@ const Step5Pay = () => {
                     </div>
                 </div>
 
-                {/* Cod de discount */}
-                {order ? (
+                {/* Cod de discount (nu la cererile speciale: prețul fix se stabilește la telefon) */}
+                {special ? null : order ? (
                     order.discount && (
                         <div className="discount-applied">
                             <span>
@@ -445,9 +469,11 @@ const Step5Pay = () => {
                 <div className="account-gate-header">
                     <span className="step-badge-num">{user && !verified ? 3 : 2}</span>
                     <div>
-                        <strong>{paymentsEnabled ? 'Payment details' : 'Confirm booking'}</strong>
+                        <strong>{special ? 'Send your request' : paymentsEnabled ? 'Payment details' : 'Confirm booking'}</strong>
                         <small>
-                            {!user
+                            {special && user && verified
+                                ? "Nothing to pay now — we'll call you with a fixed price"
+                                : !user
                                 ? 'Complete step 1 (RELOQ account) to unlock payment'
                                 : !verified
                                   ? 'Verify your email to unlock booking'
@@ -488,6 +514,17 @@ const Step5Pay = () => {
                         {user && verified && (
                             <label className="terms-accept">
                                 <input type="checkbox" name="acceptTerms" checked={acceptTerms} onChange={(e) => setAcceptTerms(e.target.checked)} />
+                                {special ? (
+                                    <span>
+                                        I agree to the{' '}
+                                        <Link to="/terms" target="_blank" rel="noopener">
+                                            Terms &amp; Conditions
+                                        </Link>
+                                        . I understand this is a request: RELOQ will call me to agree on a fixed price (crew, equipment and
+                                        transportation — no per-minute labor), the vehicle and the time. My move is confirmed only after I pay
+                                        the fixed price using the link RELOQ sends me.
+                                    </span>
+                                ) : (
                                 <span>
                                     I agree to the{' '}
                                     <Link to="/terms" target="_blank" rel="noopener">
@@ -499,6 +536,7 @@ const Step5Pay = () => {
                                     depending on the actual time required. I authorize RELOQ to save the card I pay with today and, if I choose, to
                                     charge it for the final labor amount after the job.
                                 </span>
+                                )}
                             </label>
                         )}
                         {payTried && <MissingList items={payMissing} />}
@@ -509,18 +547,25 @@ const Step5Pay = () => {
                                     handleCreateOrder();
                                 }}
                                 loading={isCreating}
-                                disabled={totalAmount == null}
+                                disabled={!special && totalAmount == null}
                             >
                                 {photoUpload
                                     ? `Uploading photos ${Math.min(photoUpload.done + 1, photoUpload.total)}/${photoUpload.total}…`
                                     : isCreating
-                                    ? 'Creating your booking…'
-                                    : paymentsEnabled
+                                    ? special ? 'Sending your request…' : 'Creating your booking…'
+                                    : special
+                                      ? 'Send request — no payment now'
+                                      : paymentsEnabled
                                       ? `Continue to payment • ${formatPrice(totalAmount)}`
                                       : `Book RELOQ • ${formatPrice(totalAmount)}`}
                             </Button>
                         </div>
                         <div className="step-notes">
+                            {special ? (
+                                <p className="trust-note">
+                                    We'll call you at {user?.phone || 'your phone number'} shortly. Questions? Call {COMPANY.phone}.
+                                </p>
+                            ) : (
                             <p className="trust-note">
                                 {paymentsEnabled
                                     ? 'You pay the booking price now. '
@@ -529,6 +574,7 @@ const Step5Pay = () => {
                                 {bookingData.priceEstimate?.labor ? ` (${bookingData.priceEstimate.labor.label})` : ''}, based on actual time from crew
                                 arrival to completion.
                             </p>
+                            )}
                             <p className="trust-note">
                                 Receipt and live tracking link will be sent to {user?.email || 'your email'}
                             </p>

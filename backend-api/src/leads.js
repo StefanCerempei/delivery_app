@@ -11,7 +11,7 @@ import { waitForMail } from './mailer.js';
 // Lead = comandă de pe site (nu din dispecerat), neplătită, mai veche de 30 de minute,
 // iar clientul nu a plătit între timp altă rezervare.
 const LEAD_SQL = `${ORDER_WITH_CUSTOMER_SQL}
-    WHERE o.status IN ('pending_payment', 'cancelled') AND o.paid_at IS NULL AND o.created_by IS NULL
+    WHERE o.status IN ('pending_payment', 'cancelled') AND o.paid_at IS NULL AND o.created_by IS NULL AND o.special_request = 0
       AND o.created_at < NOW() - INTERVAL 30 MINUTE
       AND o.created_at > NOW() - INTERVAL 60 DAY
       AND NOT EXISTS (SELECT 1 FROM orders p WHERE p.user_id = o.user_id AND p.paid_at IS NOT NULL AND p.created_at >= o.created_at)`;

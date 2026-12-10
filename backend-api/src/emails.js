@@ -25,6 +25,7 @@ const esc = (v) =>
 
 // La rezervare se plătesc Reservation fee + Service fee + Transportation; manopera se facturează după job.
 function laborNote(order) {
+    if (order.special) return 'This is a fixed price for your special item move: it includes the crew, the special equipment and transportation. No hourly labor is added.';
     const rate = order.price?.labor ? ` at ${order.price.labor.label}` : '';
     return `Labor is not included in the amount paid at booking. It is billed after the job${rate}, based on the actual time from the crew's arrival at pickup to completion at the destination.`;
 }
@@ -98,23 +99,42 @@ function orderRows(order, { forDispatcher = false } = {}) {
     const rows = [
         ['Order', `#${order.id}`],
         ['Arrival window', order.scheduleText],
-        ['Vehicle', `${order.vehicle?.name}${order.vehicle?.crewLabel ? ` (${order.vehicle.crewLabel})` : ''}`],
+        [
+            'Vehicle',
+            order.special && !order.special.quoted
+                ? 'Confirmed by phone (special equipment, minimum 3 movers)'
+                : `${order.vehicle?.name}${order.vehicle?.crewLabel ? ` (${order.vehicle.crewLabel})` : ''}`
+        ],
         ['Pickup', order.pickup?.address],
         ['Drop-off', order.dropoff?.address],
         ...stopRows(order),
         ['Distance', order.routeInfo ? `${order.routeInfo.distanceMiles} mi • ~${order.routeInfo.durationMins} min` : null],
         ['Items', order.itemsDescription],
+        ...(order.special ? [['Special items', order.special.items.join(', ') || 'Special item request']] : []),
         // Defalcarea (reservation / service / transportation) doar pentru dispecer; clientul vede totalul
         ...(forDispatcher ? (order.price?.lines || []).map((l) => [l.label, `${money2(l.amount)}${l.detail ? ` — ${l.detail}` : ''}`]) : []),
         ...(order.discount ? [['Discount', `${order.discount.code} (${order.discount.percent}%) −${money2(order.discount.amount)}`]] : []),
         order.paidOnline
             ? ['Paid at booking', `${money2(order.totalAmount)} (${paidWith(order)})`]
-            : ['Due', `${money2(order.totalAmount)} (${order.createdBy ? 'booking price — RELOQ will collect it before your move' : 'pay after the job'})`],
-        ['Labor (after the job)', order.price?.labor ? order.price.labor.label : 'Billed after the job, based on time']
+            : order.special
+              ? ['Price', order.special.quoted ? `${money2(order.totalAmount)} fixed price` : 'Fixed price — we will call you to set it']
+              : ['Due', `${money2(order.totalAmount)} (${order.createdBy ? 'booking price — RELOQ will collect it before your move' : 'pay after the job'})`],
+        order.special
+            ? ['Labor', 'Included in the fixed price']
+            : ['Labor (after the job)', order.price?.labor ? order.price.labor.label : 'Billed after the job, based on time']
     ];
     if (forDispatcher) {
         rows.splice(1, 0, ['Customer', order.customer?.fullName], ['Phone', order.customer?.phone], ['Email', order.customer?.email]);
-        rows.push(['Photos', order.photosCount ? `${order.photosCount} — open the order in dispatch to see them` : 'None']);
+        rows.push([
+            'Photos',
+            order.photosCount
+                ? `${order.photosCount} — open the order in dispatch to see them`
+                : order.special && !order.special.noPhotos
+                  ? 'Being uploaded — open the order in dispatch to see them'
+                  : order.special
+                    ? 'None — the customer could not add photos, ask for them by text'
+                    : 'None'
+        ]);
     }
     return rows;
 }
@@ -180,6 +200,46 @@ export function notifyDispatcherNewOrder(order) {
         }),
         text: `New order to confirm.\n\n${orderText(order, rows)}`
     });
+}
+
+/**
+ * „Special Item Moving”: cererea a fost trimisă fără plată. Clientul află că îl sunăm pentru prețul fix;
+ * dispecerul primește alerta cu obiectele găsite și pozele.
+ */
+export function notifySpecialRequest(order) {
+    const rows = orderRows(order);
+    const firstName = order.customer?.fullName?.split(' ')[0] || 'there';
+    const items = order.special?.items?.join(', ') || 'special item';
+    const toCustomer = order.customer?.email
+        ? sendMailInBackground({
+              to: order.customer.email,
+              subject: `We received your special item request — we'll call you shortly (#${order.id})`,
+              html: layout({
+                  preheader: `Special items need extra preparation. We'll call you with a fixed price — nothing to pay yet.`,
+                  title: 'Special item request received',
+                  intro: `Hi ${esc(firstName)}, thanks for choosing RELOQ! Your move includes ${esc(items)}. Items like this need extra preparation, special equipment and at least 3 movers, so we price them by phone. A member of our team will call you shortly at ${esc(order.customer.phone || 'your phone number')} to agree on a fixed price and confirm the date. After the call you'll get a secure payment link — nothing is charged until then.`,
+                  body: `${detailsTable(rows)}${button(link('/account'), 'View my request')}
+<p style="margin:16px 0 0;font-size:13px;line-height:1.55;color:${BRAND.gray}">Can't wait? Call us at ${BRAND.phone} with your request number.</p>`
+              }),
+              text: `Special item request received (#${order.id}). We'll call you shortly with a fixed price — nothing to pay yet.\n\n${orderText(order, rows)}\n\nQuestions: ${BRAND.phone} / ${BRAND.email}`
+          })
+        : Promise.resolve(false);
+    const dispRows = orderRows(order, { forDispatcher: true });
+    const toDispatch = mailSettings.notifyTo
+        ? sendMailInBackground({
+              to: mailSettings.notifyTo,
+              replyTo: order.customer?.email,
+              subject: `Special item request #${order.id} — ${items} — call the customer`,
+              html: layout({
+                  preheader: `${order.customer?.fullName || 'A customer'} needs a quote: ${items}.`,
+                  title: 'Special item request — quote needed',
+                  intro: `A customer requested a special item move (${esc(items)}). They did not pay. Call them, agree on a fixed price, then set it in dispatch and send the payment link.${order.special?.noPhotos ? ' The customer could not add photos — ask for them by text.' : ''}`,
+                  body: `${detailsTable(dispRows)}${button(link(`/admin/order/${encodeURIComponent(order.id)}`), 'Open in dispatch')}`
+              }),
+              text: `Special item request — quote needed.\n\n${orderText(order, dispRows)}`
+          })
+        : Promise.resolve(false);
+    return Promise.all([toCustomer, toDispatch]);
 }
 
 /** La crearea comenzii: emailul „primit” către client + alerta către dispecer. */
@@ -482,7 +542,7 @@ export function notifyOrderUpdated(order, changes = []) {
 export function notifyPaymentLink(order, url, expiresAt) {
     if (!order.customer?.email || !url) return Promise.resolve(false);
     const firstName = order.customer.fullName?.split(' ')[0] || 'there';
-    const rows = orderRows(order).filter(([k]) => ['Order', 'Arrival window', 'Vehicle', 'Pickup', 'Drop-off', 'Pickup details', 'Drop-off details', 'Discount'].includes(k));
+    const rows = orderRows(order).filter(([k]) => ['Order', 'Arrival window', 'Vehicle', 'Pickup', 'Drop-off', 'Pickup details', 'Drop-off details', 'Discount', 'Special items'].includes(k));
     rows.push(['Amount to pay', money2(order.totalAmount)]);
     const until = expiresAt
         ? new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(expiresAt))
@@ -492,8 +552,10 @@ export function notifyPaymentLink(order, url, expiresAt) {
         subject: `Complete your RELOQ booking — pay ${money2(order.totalAmount)} (#${order.id})`,
         html: layout({
             preheader: `Your RELOQ move on ${order.scheduleText} is reserved. Pay securely to confirm it.`,
-            title: 'Your move is reserved — complete the payment',
-            intro: `Hi ${esc(firstName)}, thanks for calling RELOQ! We reserved your move. Pay the booking price securely online to confirm it.`,
+            title: order.special ? 'Your special item move — complete the payment' : 'Your move is reserved — complete the payment',
+            intro: order.special
+                ? `Hi ${esc(firstName)}, thanks for talking with us! As agreed, here is the fixed price for your special item move. Pay securely online to confirm your booking.`
+                : `Hi ${esc(firstName)}, thanks for calling RELOQ! We reserved your move. Pay the booking price securely online to confirm it.`,
             body: `${detailsTable(rows)}${button(url, `Pay ${money2(order.totalAmount)}`)}
 <p style="margin:16px 0 0;font-size:13px;line-height:1.55;color:${BRAND.gray}">${until ? `The payment link works until ${esc(until)}. ` : ''}Payments are processed securely by Stripe.</p>
 <p style="margin:12px 0 0;font-size:13px;line-height:1.55;color:${BRAND.gray}">${esc(laborNote(order))}</p>`
@@ -503,7 +565,7 @@ export function notifyPaymentLink(order, url, expiresAt) {
 }
 
 /** Clientul: chitanța finală după plata manoperei — rezervare + timp de lucru + total. */
-export function notifyFinalReceipt(order, { booking, labor, total, waived }) {
+export function notifyFinalReceipt(order, { booking, labor, total, waived, included = false }) {
     if (!order.customer?.email) return Promise.resolve(false);
     const firstName = order.customer.fullName?.split(' ')[0] || 'there';
     const l = order.laborActual;
@@ -520,8 +582,8 @@ export function notifyFinalReceipt(order, { booking, labor, total, waived }) {
         ['Paid at booking', money2(booking)],
         ['Crew arrived', fmt(order.timeline?.arrivedAt)],
         ['Job completed', fmt(order.timeline?.completedAt)],
-        ['Time billed', l ? `${l.minutes} min (5-minute increments)` : null],
-        ['Paid for labor', waived ? '$0.00 (no charge)' : money2(labor)],
+        ['Time billed', l && !included ? `${l.minutes} min (5-minute increments)` : null],
+        ['Paid for labor', included ? 'Included in the fixed price' : waived ? '$0.00 (no charge)' : money2(labor)],
         ['Total paid', money2(total)]
     ];
     return sendMailInBackground({

@@ -1,0 +1,629 @@
+// „Special Item Moving”: obiectele grele / delicate care cer pregătire, echipament special și minimum 3 oameni.
+// Când rezervarea conține un astfel de obiect, clientul nu plătește online: trimite o cerere, dispeceratul
+// îl sună, stabilește un preț fix și îi trimite linkul de plată din aplicație.
+//
+// Lista implicită e cea primită de la RELOQ (Special Items & Approval Rules). Proprietarul o poate modifica
+// din dispecerat (Pricing → Special items); versiunea modificată se salvează în app_settings.
+//
+// Detectarea (fără servicii externe):
+//   1. numele complete din listă („Commercial Treadmill”, „Large Bookcase”) — toate cuvintele, apropiate,
+//      în aceeași parte a textului, în orice ordine („treadmill, commercial grade” se potrivește);
+//   2. cuvinte-cheie care sunt speciale oricum („piano”, „safe”, „hot tub”, „pool table”…);
+//   3. greutatea scrisă de client: „300 lbs”, „150 kg” (de la 200 lbs în sus);
+//   4. bifa „un obiect de peste 200 lbs” din pasul cu obiectele (o trimite frontend-ul separat).
+import { getSetting, setSetting } from './settings.js';
+
+export const DEFAULT_SPECIAL_ITEMS = [
+    { category: "Pianos and musical instruments", items: [
+        "Upright Piano",
+        "Baby Grand Piano",
+        "Grand Piano",
+        "Concert Grand Piano",
+        "Player Piano",
+        "Digital Piano Cabinet",
+        "Pipe Organ",
+        "Church Organ",
+        "Theater Organ",
+        "Large Organ Console",
+        "Harpsichord",
+        "Large Concert Harp",
+        "Concert Percussion Equipment",
+        "Large Musical Instrument Cabinet",
+        "Professional Music Equipment Rack",
+    ] },
+    { category: "Safes and security equipment", items: [
+        "Gun Safe",
+        "Large Gun Safe",
+        "Fireproof Safe",
+        "Commercial Safe",
+        "Home Security Safe",
+        "Floor Safe",
+        "Wall Safe",
+        "Jewelry Safe",
+        "Vault Door",
+        "Bank Vault",
+        "Safe Deposit Box Cabinet",
+        "Fireproof Filing Cabinet",
+        "Heavy Security Cabinet",
+        "Commercial Security Locker",
+        "Large Ammunition Storage Safe",
+    ] },
+    { category: "Refrigerators and freezers", items: [
+        "Sub-Zero Refrigerator",
+        "Sub-Zero Freezer",
+        "Built-In Refrigerator",
+        "Built-In Freezer",
+        "French Door Refrigerator",
+        "Side-by-Side Refrigerator",
+        "Commercial Refrigerator",
+        "Commercial Freezer",
+        "Walk-In Refrigerator Components",
+        "Walk-In Freezer Components",
+        "Commercial Display Refrigerator",
+        "Commercial Display Freezer",
+        "Wine Refrigerator",
+        "Wine Cellar Cabinet",
+        "Large Wine Storage Refrigerator",
+        "Commercial Ice Machine",
+        "Ice Maker Machine",
+        "Industrial Ice Maker",
+        "Commercial Beverage Cooler",
+        "Commercial Refrigerator Display Case",
+    ] },
+    { category: "Cooking and kitchen equipment", items: [
+        "Commercial Range",
+        "Professional Restaurant Range",
+        "Large Gas Range",
+        "Commercial Oven",
+        "Double Commercial Oven",
+        "Commercial Convection Oven",
+        "Pizza Oven",
+        "Commercial Pizza Oven",
+        "Wood-Fired Oven",
+        "Commercial Dishwasher",
+        "Industrial Dishwasher",
+        "Commercial Food Steamer",
+        "Commercial Deep Fryer",
+        "Commercial Griddle",
+        "Commercial Charbroiler",
+        "Commercial Kitchen Cooking Station",
+        "Commercial Food Mixer",
+        "Industrial Dough Mixer",
+        "Commercial Food Processor",
+        "Commercial Meat Grinder",
+        "Commercial Espresso Machine",
+        "Commercial Coffee Machine",
+        "Commercial Food Preparation Equipment",
+    ] },
+    { category: "Laundry and household appliances", items: [
+        "Commercial Washing Machine",
+        "Industrial Washing Machine",
+        "Commercial Dryer",
+        "Industrial Dryer",
+        "Stacked Washer and Dryer",
+        "Commercial Laundry Stack",
+        "Large Commercial Laundry Machine",
+        "Commercial Ironing Machine",
+        "Industrial Pressing Machine",
+        "Large Water Heater",
+        "Commercial Water Heater",
+        "Boiler",
+        "Commercial Boiler",
+        "Large HVAC Unit",
+        "Commercial Air Conditioning Unit",
+        "Industrial Dehumidifier",
+    ] },
+    { category: "Exercise and fitness equipment", items: [
+        "Commercial Treadmill",
+        "Heavy-Duty Treadmill",
+        "Commercial Elliptical Machine",
+        "Commercial Stair Climber",
+        "Commercial Exercise Bike",
+        "Commercial Stationary Bike",
+        "Commercial Spin Bike",
+        "Commercial Rowing Machine",
+        "Multi-Station Gym Machine",
+        "Home Gym System",
+        "Smith Machine",
+        "Power Rack",
+        "Commercial Weight Machine",
+        "Cable Crossover Machine",
+        "Functional Trainer Machine",
+        "Leg Press Machine",
+        "Hack Squat Machine",
+        "Commercial Chest Press Machine",
+        "Commercial Lat Pulldown Machine",
+        "Commercial Shoulder Press Machine",
+        "Commercial Weight Stack",
+        "Heavy Weight Bench",
+        "Pilates Reformer (Commercial)",
+        "Commercial Massage Table",
+        "Large Commercial Massage Chair",
+        "Commercial Fitness Equipment Rack",
+    ] },
+    { category: "Pool tables and recreational equipment", items: [
+        "Slate Pool Table",
+        "Three-Piece Slate Pool Table",
+        "Snooker Table",
+        "Billiard Table",
+        "Commercial Shuffleboard Table",
+        "Large Shuffleboard Cabinet",
+        "Foosball Table (Commercial)",
+        "Air Hockey Table (Commercial)",
+        "Commercial Ping Pong Table",
+        "Arcade Machine",
+        "Pinball Machine",
+        "Commercial Video Game Cabinet",
+        "Large Arcade Cabinet",
+        "Commercial Gaming Machine",
+        "Bowling Lane Equipment",
+        "Bowling Pinsetter",
+        "Commercial Bowling Ball Return",
+        "Large Poker Table",
+        "Commercial Gaming Table",
+    ] },
+    { category: "Hot tubs, spas and saunas", items: [
+        "Hot Tub",
+        "Jacuzzi",
+        "Large Outdoor Spa",
+        "Swim Spa",
+        "Commercial Spa",
+        "Portable Spa Unit",
+        "Large Sauna Cabin",
+        "Commercial Sauna",
+        "Steam Room Unit",
+        "Large Steam Shower Unit",
+        "Commercial Massage Spa Equipment",
+    ] },
+    { category: "Heavy furniture and cabinets", items: [
+        "Large Solid Wood Armoire",
+        "Antique Armoire",
+        "Large Wardrobe Cabinet",
+        "Heavy Antique Wardrobe",
+        "Large China Cabinet",
+        "Antique China Cabinet",
+        "Large Display Cabinet",
+        "Heavy Curio Cabinet",
+        "Large Bookcase",
+        "Oversized Library Bookcase",
+        "Large Built-In Bookcase (when removable)",
+        "Large Entertainment Center",
+        "Solid Wood Entertainment Center",
+        "Large Executive Desk",
+        "Heavy Executive Office Desk",
+        "Large Conference Table",
+        "Solid Wood Conference Table",
+        "Marble Dining Table",
+        "Granite Dining Table",
+        "Stone Dining Table",
+        "Concrete Dining Table",
+        "Large Solid Wood Dining Table",
+        "Heavy Antique Dining Table",
+        "Large Sideboard",
+        "Heavy Credenza",
+        "Large Buffet Cabinet",
+        "Heavy Server Cabinet",
+        "Large Solid Wood Dresser",
+        "Oversized Bedroom Dresser",
+        "Large Filing Cabinet",
+        "Heavy Office Filing Cabinet",
+        "Large Fireproof Filing Cabinet",
+        "Heavy Office Hutch",
+        "Large Storage Cabinet",
+        "Industrial Storage Cabinet",
+        "Heavy Metal Cabinet",
+        "Large Tool Cabinet",
+        "Large Tool Chest",
+        "Heavy Workbench",
+        "Industrial Workbench",
+        "Heavy Drafting Table",
+        "Large Solid Wood Console Table",
+        "Marble Console Table",
+        "Granite Console Table",
+        "Heavy Stone Coffee Table",
+        "Large Concrete Coffee Table",
+        "Heavy Antique Furniture",
+        "Large Antique Cabinet",
+        "Large Antique Secretary Desk",
+        "Large Solid Wood Credenza",
+    ] },
+    { category: "Stone, concrete and metal items", items: [
+        "Marble Slab",
+        "Granite Slab",
+        "Quartz Slab",
+        "Natural Stone Slab",
+        "Concrete Slab",
+        "Heavy Stone Countertop",
+        "Granite Countertop",
+        "Marble Countertop",
+        "Large Stone Table",
+        "Concrete Bench",
+        "Heavy Stone Bench",
+        "Large Stone Planter",
+        "Concrete Planter",
+        "Large Metal Sculpture",
+        "Heavy Bronze Sculpture",
+        "Large Metal Worktable",
+        "Industrial Metal Workbench",
+        "Heavy Steel Storage Cabinet",
+        "Large Metal Shelving Unit",
+        "Industrial Steel Cabinet",
+        "Heavy Cast Iron Equipment",
+    ] },
+    { category: "Aquariums and water equipment", items: [
+        "Large Aquarium",
+        "Custom Aquarium",
+        "Large Saltwater Aquarium",
+        "Large Freshwater Aquarium",
+        "Reef Aquarium",
+        "Commercial Aquarium",
+        "Large Acrylic Aquarium",
+        "Large Glass Fish Tank",
+        "Aquarium Cabinet (Heavy-Duty)",
+        "Large Aquarium Stand",
+        "Aquarium Filtration System",
+        "Commercial Aquarium Filter",
+        "Large Water Tank",
+        "Commercial Water Storage Tank",
+        "Large Water Filtration System",
+        "Commercial Water Purification System",
+        "Large Water Softener Tank",
+    ] },
+    { category: "Outdoor and garden equipment", items: [
+        "Riding Lawn Mower",
+        "Garden Tractor",
+        "Zero-Turn Lawn Mower",
+        "Commercial Lawn Mower",
+        "Compact Tractor",
+        "Large Snow Blower",
+        "Commercial Snow Blower",
+        "Large Generator",
+        "Standby Generator",
+        "Commercial Generator",
+        "Industrial Generator",
+        "Large Air Compressor",
+        "Commercial Air Compressor",
+        "Large Outdoor Fountain",
+        "Stone Garden Fountain",
+        "Large Concrete Statue",
+        "Stone Garden Statue",
+        "Large Bronze Statue",
+        "Heavy Outdoor Sculpture",
+        "Large Outdoor Fireplace",
+        "Stone Outdoor Fireplace",
+        "Outdoor Kitchen Island",
+        "Large Outdoor Grill Island",
+        "Commercial BBQ Grill",
+        "Large Commercial Smoker",
+        "Heavy Outdoor Fire Pit",
+        "Large Outdoor Planter",
+        "Large Garden Sculpture",
+    ] },
+    { category: "Workshop and industrial machinery", items: [
+        "Industrial Table Saw",
+        "Large Cabinet Table Saw",
+        "Industrial Band Saw",
+        "Large Woodworking Machine",
+        "Industrial Planer",
+        "Thickness Planer",
+        "Industrial Jointer",
+        "Industrial Wood Lathe",
+        "Metalworking Lathe",
+        "Milling Machine",
+        "CNC Machine",
+        "CNC Router",
+        "Industrial Drill Press",
+        "Hydraulic Press",
+        "Industrial Metal Press",
+        "Welding Machine (Industrial)",
+        "Industrial Welding Equipment",
+        "Large Metal Shear",
+        "Industrial Grinding Machine",
+        "Large Shop Compressor",
+        "Industrial Dust Collector",
+        "Commercial Dust Extraction System",
+        "Industrial Sewing Machine",
+        "Heavy Industrial Sewing Table",
+        "Pottery Kiln",
+        "Large Ceramic Kiln",
+        "Industrial Furnace",
+        "Commercial Printing Press",
+        "Large Industrial Printer",
+        "Industrial Packaging Machine",
+        "Commercial Production Machine",
+        "Industrial Machinery",
+        "Large Machine Tool",
+    ] },
+    { category: "Commercial office and business equipment", items: [
+        "Commercial Photocopier",
+        "Large Production Copier",
+        "Commercial Printing Machine",
+        "Large Format Printer",
+        "Industrial Plotter",
+        "Commercial Paper Shredder",
+        "Industrial Paper Shredder",
+        "Large Vending Machine",
+        "Commercial Beverage Vending Machine",
+        "Commercial Food Vending Machine",
+        "Large Commercial Display Cabinet",
+        "Commercial Refrigerated Display Case",
+        "Commercial Server Rack",
+        "Large Network Equipment Rack",
+        "Heavy Commercial Filing System",
+        "Mobile Shelving System",
+        "Industrial Storage Rack",
+        "Commercial Document Storage Cabinet",
+        "Large Commercial Cash Register Counter",
+        "Commercial Laundry Equipment",
+    ] },
+    { category: "Large medical and wellness equipment", items: [
+        "Commercial Medical Examination Table",
+        "Hospital Bed (Heavy-Duty)",
+        "Electric Hospital Bed",
+        "Medical Imaging Equipment",
+        "X-Ray Machine",
+        "Ultrasound Machine (Large Commercial)",
+        "Medical Scanner",
+        "Dental Chair",
+        "Commercial Dental Equipment",
+        "Medical Sterilization Machine",
+        "Commercial Autoclave",
+        "Large Medical Refrigerator",
+        "Commercial Laboratory Freezer",
+        "Laboratory Equipment Cabinet",
+        "Commercial Medical Centrifuge",
+        "Medical Equipment Rack",
+        "Large Therapy Equipment",
+        "Commercial Rehabilitation Machine",
+    ] },
+    { category: "Specialty household and mechanical equipment", items: [
+        "Large Safe-Integrated Cabinet",
+        "Large Gun Storage Cabinet",
+        "Heavy Industrial Toolbox",
+        "Large Mechanics Tool Chest",
+        "Heavy Tool Storage System",
+        "Large Air Conditioning Compressor",
+        "Commercial HVAC Equipment",
+        "Large Furnace",
+        "Boiler System",
+        "Large Heat Pump Unit",
+        "Commercial Water Pump",
+        "Industrial Pump",
+        "Large Pressure Washer (Commercial)",
+        "Heavy Floor Scrubber",
+        "Commercial Floor Cleaning Machine",
+        "Industrial Floor Polisher",
+        "Large Commercial Vacuum System",
+    ] },
+    { category: "Oversized art, antiques and collectibles", items: [
+        "Large Marble Sculpture",
+        "Large Stone Sculpture",
+        "Large Metal Statue",
+        "Large Wooden Sculpture",
+        "Large Antique Clock",
+        "Grandfather Clock (Oversized or Antique)",
+        "Large Antique Display Cabinet",
+        "Large Antique Mirror (Special Crating)",
+        "Oversized Framed Artwork (Special Crating)",
+        "Large Antique Painting (Special Crating)",
+        "Large Glass Display Case",
+        "Large Museum Display Cabinet",
+        "Large Decorative Stone Object",
+    ] },
+];
+
+/** Cuvinte / expresii speciale oriunde apar (inclusiv „a piano”, „our safe”). */
+export const DEFAULT_KEYWORDS = [
+    'Piano', 'Organ', 'Harpsichord', 'Safe', 'Vault', 'Gun cabinet', 'Pool table', 'Billiard', 'Snooker', 'Shuffleboard',
+    'Pinball', 'Arcade', 'Hot tub', 'Jacuzzi', 'Swim spa', 'Sauna', 'Steam room', 'Marble', 'Granite', 'Slab', 'Sculpture',
+    'Statue', 'Riding mower', 'Riding lawn mower', 'Riding snow blower', 'Zero turn', 'Tractor', 'Tool chest', 'Grandfather clock',
+    'Sub zero', 'Vending machine', 'Kiln', 'Hospital bed', 'Dental chair', 'CNC', 'Lathe', 'Printing press', 'Forklift'
+];
+
+/** Expresii în care un cuvânt-cheie NU înseamnă un obiect special („digital piano”, „keep it safe”). */
+export const DEFAULT_EXCLUDE = [
+    'digital piano', 'piano keyboard', 'keyboard piano', 'toy piano', 'piano bench', 'piano stool', 'piano lamp', 'piano lesson',
+    'be safe', 'is safe', 'are safe', 'keep safe', 'stay safe', 'feel safe', 'safe place', 'safe to', 'safe and sound', 'safe trip',
+    'safe move', 'safe travel', 'safe delivery', 'safe drive', 'safe driving', 'safe parking', 'safe spot', 'safe side', 'it safe',
+    'them safe', 'everything safe', 'things safe', 'stuff safe', 'item safe', 'safe with', 'safe for', 'safe from', 'safe during', 'safe while',
+    'safe please', 'safe in transit', 'marble effect',
+    'marble look', 'faux marble', 'granite look', 'statue of liberty', 'arcade street', 'organ donor', 'organizer'
+];
+
+/* --------------------------------------------------------------- text → cuvinte --------------------------------------------------------------- */
+
+// Scrieri diferite ale aceluiași lucru → forma din listă
+const NORMALIZE = [
+    [/\bsub[\s-]?zero\b/g, 'sub zero'],
+    [/\bhot[\s-]?tub(e)?s?\b/g, 'hot tub'],
+    [/\bride[\s-]?on\b/g, 'riding'],
+    [/\blawn[\s-]?mowers?\b/g, 'lawn mower'],
+    [/\bsnow[\s-]?blowers?\b/g, 'snow blower'],
+    [/\bx[\s-]?ray\b/g, 'x ray'],
+    [/\bping[\s-]?pong\b/g, 'ping pong'],
+    [/\bfridges?\b/g, 'refrigerator'],
+    [/\bbilliards\b/g, 'billiard'],
+    [/\bpooltable\b/g, 'pool table'],
+    [/\bgunsafe\b/g, 'gun safe'],
+    [/\bpounds?\b|\blbs?\b/g, ' lb ']
+];
+
+const STOP = new Set(['and', 'or', 'the', 'a', 'an', 'of', 'with', 'for', 'when', 'removable', 'special', 'crating', 'oversized']);
+// Calificativele din paranteze care contează („Pilates Reformer (Commercial)”): restul („when removable”) nu
+const QUALIFIERS = new Set(['commercial', 'industrial', 'heavy', 'duty', 'large']);
+
+function singular(w) {
+    if (w.length <= 3) return w;
+    if (w.endsWith('ves')) return `${w.slice(0, -3)}f`;
+    if (w.endsWith('ies')) return `${w.slice(0, -3)}y`;
+    if (/(sses|xes|zzes|ches|shes)$/.test(w)) return w.slice(0, -2);
+    if (w.endsWith('s') && !w.endsWith('ss')) return w.slice(0, -1);
+    return w;
+}
+
+const normText = (text) => NORMALIZE.reduce((s, [re, to]) => s.replace(re, to), String(text || '').toLowerCase());
+const tokens = (text) =>
+    normText(text)
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .split(/\s+/)
+        .filter(Boolean)
+        .map(singular);
+
+/** Bucățile de text în care căutăm (o etichetă de obiect, o propoziție din notițe). */
+const segments = (text) => normText(text).split(/[,;.!?\n+|]+|\s-\s/).map((s) => tokens(s)).filter((t) => t.length);
+
+/* --------------------------------------------------------------- lista compilată --------------------------------------------------------------- */
+
+/** Textul editabil al listei: „# Categorie” urmat de câte un obiect pe linie (formatul documentului RELOQ). */
+export const listToText = (list) => list.map((c) => [`# ${c.category}`, ...c.items].join('\n')).join('\n\n');
+export function textToList(text) {
+    const out = [];
+    let cur = null;
+    for (const raw of String(text || '').split('\n')) {
+        const line = raw.replace(/^\s*\d+[.)]\s*/, '').trim(); // „116. Slate Pool Table” → „Slate Pool Table”
+        if (!line) continue;
+        if (line.startsWith('#')) {
+            cur = { category: line.replace(/^#+/, '').trim() || 'Other', items: [] };
+            out.push(cur);
+        } else {
+            if (!cur) out.push((cur = { category: 'Special items', items: [] }));
+            if (!cur.items.includes(line)) cur.items.push(line.slice(0, 120));
+        }
+    }
+    return out.filter((c) => c.items.length);
+}
+const linesOf = (text) => [...new Set(String(text || '').split('\n').map((l) => l.trim()).filter(Boolean))].map((l) => l.slice(0, 80));
+
+function entryWords(name) {
+    const words = tokens(name.replace(/\([^)]*\)/g, ' ')).filter((w) => !STOP.has(w));
+    for (const m of name.matchAll(/\(([^)]*)\)/g)) words.push(...tokens(m[1]).filter((w) => QUALIFIERS.has(w)));
+    return [...new Set(words)];
+}
+
+/** Numele afișat: paranteza rămâne doar dacă e un calificativ („(Commercial)”), nu o notă („(Special Crating)”). */
+const displayName = (name) =>
+    name.replace(/\s*\(([^)]*)\)/g, (m, inner) => (tokens(inner).some((w) => QUALIFIERS.has(w)) ? m : '')).trim();
+
+function compile(config) {
+    return {
+        entries: config.items
+            .flatMap((c) => c.items.map((name) => ({ name: displayName(name), category: c.category, words: entryWords(name) })))
+            .filter((e) => e.words.length),
+        keywords: config.keywords.map((k) => ({ name: k.replace(/^./, (c) => c.toUpperCase()), words: tokens(k) })).filter((k) => k.words.length),
+        exclude: config.exclude.map((e) => tokens(e)).filter((t) => t.length)
+    };
+}
+
+const SETTING = 'special_items';
+let cache = null;
+
+/** Lista folosită acum: cea salvată de proprietar sau cea implicită. */
+export async function getSpecialConfig() {
+    if (cache) return cache.config;
+    let saved = null;
+    try {
+        saved = JSON.parse((await getSetting(SETTING)) || 'null');
+    } catch {
+        saved = null;
+    }
+    const config = {
+        items: saved?.items?.length ? saved.items : DEFAULT_SPECIAL_ITEMS,
+        keywords: saved?.keywords || DEFAULT_KEYWORDS,
+        exclude: saved?.exclude || DEFAULT_EXCLUDE,
+        custom: Boolean(saved)
+    };
+    cache = { config, compiled: compile(config) };
+    return config;
+}
+async function compiled() {
+    if (!cache) await getSpecialConfig();
+    return cache.compiled;
+}
+
+/** Salvează lista editată în dispecerat (texte cu câte o linie per obiect). null = revine la lista implicită. */
+export async function saveSpecialConfig(input) {
+    const value = input
+        ? JSON.stringify({ items: textToList(input.itemsText), keywords: linesOf(input.keywordsText), exclude: linesOf(input.excludeText) })
+        : '';
+    await setSetting(SETTING, value);
+    cache = null;
+    return getSpecialConfig();
+}
+
+/** Lista în forma editabilă pentru dispecerat. */
+export async function specialConfigForAdmin() {
+    const c = await getSpecialConfig();
+    return {
+        itemsText: listToText(c.items),
+        keywordsText: c.keywords.join('\n'),
+        excludeText: c.exclude.join('\n'),
+        itemCount: c.items.reduce((n, cat) => n + cat.items.length, 0),
+        custom: c.custom
+    };
+}
+
+/* --------------------------------------------------------------- detectarea --------------------------------------------------------------- */
+
+const MAX_TEXT = 6000;
+
+/** Greutatea scrisă de client („300 lbs”, „a 150kg safe”, „200+ lb”): de la 200 lbs / 91 kg. */
+function heavyByWeight(text) {
+    const s = String(text || '').toLowerCase().replace(/,(\d{3})/g, '$1');
+    for (const m of s.matchAll(/(\d{2,5}(?:\.\d+)?)\s*\+?\s*(lbs?|pounds?|kgs?|kilos?|kilograms?)\b/g)) {
+        const n = Number(m[1]);
+        if (/^k/.test(m[2]) ? n >= 91 : n >= 200) return true;
+    }
+    return false;
+}
+
+const windowHas = (seg, words) => {
+    const span = words.length + 3;
+    for (let i = 0; i < seg.length; i++) {
+        if (!words.includes(seg[i])) continue;
+        const win = seg.slice(i, i + span);
+        if (words.every((w) => win.includes(w))) return true;
+    }
+    return false;
+};
+
+/** Marchează (null) cuvintele din expresiile excluse, ca un cuvânt-cheie din ele să nu mai conteze. */
+function mask(seg, exclude) {
+    const out = [...seg];
+    for (const ex of exclude) {
+        for (let i = 0; i + ex.length <= seg.length; i++) {
+            if (ex.every((w, k) => seg[i + k] === w)) for (let k = 0; k < ex.length; k++) out[i + k] = null;
+        }
+    }
+    return out;
+}
+const hasPhrase = (seg, words) => seg.some((_, i) => words.every((w, k) => seg[i + k] === w));
+
+/**
+ * Obiectele speciale din text (etichetele obiectelor alese + notițele clientului).
+ * @returns {Promise<{ special: boolean, items: string[] }>}
+ */
+export async function detectSpecialItems(text, { heavy = false } = {}) {
+    const { entries, keywords, exclude } = await compiled();
+    const found = [];
+    const add = (name) => {
+        if (!found.some((f) => f.toLowerCase() === name.toLowerCase())) found.push(name);
+    };
+    const fullMatches = [];
+    for (const seg of segments(String(text || '').slice(0, MAX_TEXT))) {
+        for (const e of entries) {
+            if (windowHas(seg, e.words)) {
+                fullMatches.push(e);
+                add(e.name);
+            }
+        }
+        const masked = mask(seg, exclude);
+        for (const k of keywords) {
+            if (!hasPhrase(masked, k.words)) continue;
+            // „Upright Piano” a fost deja găsit: nu mai adăugăm și „Piano”
+            if (fullMatches.some((e) => k.words.every((w) => e.words.includes(w)) && windowHas(seg, e.words))) continue;
+            add(k.name);
+        }
+    }
+    if (heavy || heavyByWeight(text)) add('Item over 200 lbs');
+    return { special: found.length > 0, items: found.slice(0, 12) };
+}

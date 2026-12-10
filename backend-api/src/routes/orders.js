@@ -9,7 +9,8 @@ import { newOrderCode, toOrderDto, ORDER_WITH_CUSTOMER_SQL, insertOrderRow } fro
 import { stripe, customerFields } from '../stripe.js';
 import { config } from '../config.js';
 import { businessTodayUTC, parseDateOnly } from '../time.js';
-import { notifyNewOrder } from '../emails.js';
+import { notifyNewOrder, notifySpecialRequest } from '../emails.js';
+import { detectSpecialItems } from '../specialItems.js';
 import { syncOrderPayment, markOrderPaid } from '../payments.js';
 import { paypalEnabled, createPaypalOrder, capturePaypalOrder } from '../paypal.js';
 import { waitForMail } from '../mailer.js';
@@ -43,6 +44,15 @@ const createLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 20, standardH
 const discountLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 30, standardHeaders: 'draft-7', legacyHeaders: false });
 
 const toDollars = (p) => ({ vehicleId: p.vehicleId, ...priceLines(p) });
+
+// Verificarea obiectelor speciale se face în timp ce clientul scrie (cu pauză între cereri)
+const specialLimiter = rateLimit({ windowMs: 60 * 1000, limit: 120, standardHeaders: 'draft-7', legacyHeaders: false });
+
+/** POST /api/special-check — obiectele speciale din lista clientului / notițe (vezi specialItems.js). */
+router.post('/special-check', specialLimiter, async (req, res) => {
+    const text = typeof req.body?.text === 'string' ? req.body.text.slice(0, 6000) : '';
+    res.json(await detectSpecialItems(text, { heavy: req.body?.heavy === true }));
+});
 
 /** POST /api/estimate — traseul și prețurile pentru toate vehiculele. */
 router.post('/estimate', estimateLimiter, async (req, res) => {
@@ -182,11 +192,27 @@ router.post('/orders', requireVerifiedEmail, createLimiter, async (req, res) => 
     if (route.distanceMiles > MAX_DISTANCE_MILES) {
         return res.status(422).json({ error: `Maximum trip distance is ${MAX_DISTANCE_MILES} miles.` });
     }
-    const price = priceFor(data.vehicle, route);
+
+    // „Special Item Moving”: obiecte grele / delicate → cerere fără plată, prețul fix îl stabilește dispecerul
+    const detected = await detectSpecialItems(data.itemsDescription, { heavy: Boolean(data.special?.heavy) });
+    if (detected.special && !data.special) {
+        // Pagina clientului e mai veche / n-a prins detectarea: îl trimitem înapoi la cererea specială
+        return res.status(409).json({
+            error: `Your list includes ${detected.items.join(', ')}. Special items need a quote by phone — please send a request instead of paying.`,
+            code: 'SPECIAL_ITEMS',
+            items: detected.items
+        });
+    }
+    const special = Boolean(data.special);
+    if (!special && !data.vehicle) return res.status(400).json({ error: 'Please choose a vehicle.' });
+    const vehicleId = data.vehicle || 'large_truck'; // cererea specială: 3 oameni, dispecerul confirmă la telefon
+    const price = special
+        ? { serviceFeeCents: 0, transportationCents: 0, reservationFeeCents: 0, totalCents: 0, outboundMins: route.outboundMins || 0, returnMins: route.returnMins || 0, laborCentsPerMin: 0 }
+        : priceFor(vehicleId, route);
 
     // Cod de discount (o dată per client): reduce doar prețul plătit la rezervare
     let discount = null;
-    if (data.discountCode) {
+    if (data.discountCode && !special) {
         discount = await checkDiscount(data.discountCode, req.user.id);
         if (discount.error) return res.status(400).json({ error: discount.error, code: 'DISCOUNT_INVALID' });
         discount.cents = discountCents(price.totalCents, discount.percent);
@@ -210,17 +236,31 @@ router.post('/orders', requireVerifiedEmail, createLimiter, async (req, res) => 
             id, code, userId: req.user.id, status: 'pending_payment',
             pickup: data.pickup, dropoff: data.dropoff,
             pickupDetails: data.pickupDetails, dropoffDetails: data.dropoffDetails,
-            route, vehicle: data.vehicle, schedule,
+            route, vehicle: vehicleId, schedule,
             itemsDescription: data.itemsDescription,
             price, totalCents, currency: config.currency, discount,
             termsVersion: TERMS_VERSION
         });
+        if (special) {
+            await conn.query('UPDATE orders SET special_request = 1, special_items = ?, special_no_photos = ? WHERE id = ?', [
+                (detected.items.length ? detected.items : ['Special item']).join('|').slice(0, 1000),
+                data.special.noPhotos ? 1 : 0,
+                id
+            ]);
+        }
     });
     if (!booked) {
         return res.status(409).json({
             error: 'Sorry, this arrival window was just booked by someone else. Please pick another time.',
             code: 'SLOT_TAKEN'
         });
+    }
+
+    if (special) {
+        const [rows] = await pool.query(`${ORDER_WITH_CUSTOMER_SQL} WHERE o.id = ?`, [id]);
+        const created = toOrderDto(rows[0], { includeCustomer: true });
+        await waitForMail(notifySpecialRequest(created));
+        return res.status(201).json({ order: created, clientSecret: null, paymentsEnabled: Boolean(stripe), special: true });
     }
 
     let clientSecret = null;
@@ -233,7 +273,7 @@ router.post('/orders', requireVerifiedEmail, createLimiter, async (req, res) => 
             receipt_email: req.user.email,
             // Cardul (și Apple Pay / Google Pay) rămâne salvat pentru manopera de după job — clientul acceptă asta la termeni
             ...(customer ? { payment_method_options: { card: { setup_future_usage: 'off_session' } } } : {}),
-            description: `RELOQ ${VEHICLES[data.vehicle].name} — ${code}`,
+            description: `RELOQ ${VEHICLES[vehicleId].name} — ${code}`,
             metadata: { order_code: code, order_id: id, user_id: String(req.user.id), ...meta }
         }, `order-${id}`);
         await pool.query('UPDATE orders SET stripe_payment_intent_id = ? WHERE id = ?', [intent.id, id]);

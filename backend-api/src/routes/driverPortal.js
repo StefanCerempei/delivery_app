@@ -110,6 +110,7 @@ const toCard = (o, token) => ({
     pickup: { address: o.pickup.address, summary: describeLocation(o.pickup.details) },
     dropoff: { address: o.dropoff.address, summary: describeLocation(o.dropoff.details) },
     photos: o.photoIds?.length || 0,
+    special: Boolean(o.special),
     timerRunning: Boolean(o.timeline?.arrivedAt && !o.timeline?.completedAt),
     labor: o.laborActual,
     laborStatus: o.laborBilling?.status || 'none',

@@ -41,7 +41,8 @@ const LABOR_TEXT = {
     requested: 'How does the customer want to pay?',
     paid: '✓ Paid by card.',
     paid_cash: '✓ Marked as paid in cash.',
-    waived: 'No labor charge for this job.'
+    waived: 'No labor charge for this job.',
+    included: 'Fixed-price job — labor is included, nothing to collect.'
 };
 
 const CONFIRM = {
@@ -338,6 +339,14 @@ const DriverJobPage = () => {
                 <span className="job-code">{job.id}</span>
             </header>
 
+            {job.special && (
+                <div className="job-card job-special">
+                    <span className="job-label">Special item move · fixed price</span>
+                    <strong>{job.special.items.join(', ')}</strong>
+                    <span className="job-muted">Labor is included in the fixed price — nothing to collect from the customer. Bring the right equipment.</span>
+                </div>
+            )}
+
             <div className="job-card job-when">
                 <span className="job-label">Arrival window</span>
                 <strong>{job.scheduleText}</strong>
@@ -448,7 +457,7 @@ const DriverJobPage = () => {
                         <div className="job-card labor-card">
                             <span className="job-label">Labor</span>
                             <span className="timer-clock done">{job.laborActual ? `${job.laborActual.minutes} min` : clock(secs)}</span>
-                            {job.laborActual && <strong className="labor-amount">${job.laborActual.amount.toFixed(2)} labor</strong>}
+                            {job.laborActual && !job.special && <strong className="labor-amount">${job.laborActual.amount.toFixed(2)} labor</strong>}
                             {LABOR_TEXT[billing.status] && (
                                 <p className="labor-status">
                                     {billing.status === 'paid_cash' && billing.method === 'check' ? '✓ Marked as paid by check.' : LABOR_TEXT[billing.status]}

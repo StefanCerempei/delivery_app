@@ -1218,3 +1218,30 @@ a.crm-ghost-btn { display: inline-flex; align-items: center; text-decoration: no
 .discount-period-btn { text-align: left; white-space: nowrap; color: var(--text); font-weight: 500; }
 .discount-status.scheduled { background: rgba(59, 130, 246, 0.15); color: #93c5fd; }
 .discount-status.expired { background: rgba(148, 163, 184, 0.15); color: #94a3b8; }
+
+/* ===== Special Item Moving ===== */
+.special-badge-admin {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background-color: #f59e0b;
+    color: #241500;
+    font-size: 11.5px;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+}
+.special-badge-admin.quoted { background-color: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.5); }
+.special-badge-admin.done { margin-left: 6px; background-color: rgba(245, 158, 11, 0.14); color: #fbbf24; }
+.special-card { margin-bottom: 16px; border-color: rgba(245, 158, 11, 0.5); }
+.special-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.special-card-head h3 { margin: 0; }
+.special-quote-form { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.special-quote-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.special-quote-row label { display: flex; flex-direction: column; gap: 4px; }
+@media (max-width: 560px) { .special-quote-row { grid-template-columns: 1fr; } }
+.special-items-editor textarea { width: 100%; min-height: 120px; font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; }
+.special-items-editor .special-test-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.special-items-editor .special-test-row input { flex: 1 1 220px; }
+.special-card a { color: #fbbf24; font-weight: 600; }

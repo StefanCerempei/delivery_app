@@ -106,6 +106,12 @@ export async function migrate() {
     // Emailul „Rate us” după job (o singură dată)
     await addColumnIfMissing('orders', 'review_requested_at', 'DATETIME NULL AFTER recovery_sent_at');
     await addColumnIfMissing('orders', 'lead_dismissed_at', 'DATETIME NULL AFTER recovery_sent_at');
+    // „Special Item Moving”: cerere fără plată → dispecerul sună, pune un preț fix și trimite linkul de plată
+    await addColumnIfMissing('orders', 'special_request', 'TINYINT(1) NOT NULL DEFAULT 0 AFTER lead_dismissed_at');
+    await addColumnIfMissing('orders', 'special_items', 'VARCHAR(1000) NULL AFTER special_request');
+    await addColumnIfMissing('orders', 'special_quote_cents', 'INT NULL AFTER special_items');
+    await addColumnIfMissing('orders', 'special_quoted_at', 'DATETIME NULL AFTER special_quote_cents');
+    await addColumnIfMissing('orders', 'special_no_photos', 'TINYINT(1) NOT NULL DEFAULT 0 AFTER special_quoted_at');
     // Tarifele editabile (JSON) nu încap în 255 de caractere
     const [[vcol]] = await pool.query(
         "SELECT DATA_TYPE AS t FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'app_settings' AND COLUMN_NAME = 'value'"

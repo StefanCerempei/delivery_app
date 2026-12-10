@@ -203,7 +203,7 @@ const RateUsCard = ({ orders }) => {
     );
 };
 
-const LABOR_STATE = { requested: 'Due', paid: 'Paid online', paid_cash: 'Paid in cash', waived: 'No charge', pending_review: 'Being reviewed' };
+const LABOR_STATE = { requested: 'Due', paid: 'Paid online', paid_cash: 'Paid in cash', waived: 'No charge', included: 'Included in fixed price', pending_review: 'Being reviewed' };
 
 /** Manopera unei comenzi terminate: minute, sumă, stare. */
 const LaborLine = ({ order }) => {
@@ -214,7 +214,7 @@ const LaborLine = ({ order }) => {
         <div className={`order-labor-line ${b.status}`}>
             <span className="order-labor-label">Labor{order.laborActual ? ` · ${order.laborActual.minutes} min` : ''}</span>
             <span className="order-labor-value">
-                {b.status !== 'waived' && b.amount != null && <strong>{formatMoney(b.amount)}</strong>}
+                {!['waived', 'included'].includes(b.status) && b.amount != null && <strong>{formatMoney(b.amount)}</strong>}
                 <span className="order-labor-state">{state}</span>
             </span>
         </div>
@@ -231,23 +231,36 @@ const OrderSection = ({ title, orders }) => (
         <div className="order-card-list">
             {orders.map((order) => {
                 const photo = vehiclePhoto(order.vehicle?.id);
+                const sp = order.special;
+                // Cererea specială: până la plată arătăm „vă sunăm” / „plătiți prețul fix”
+                const spWaiting = sp && order.status === 'pending_payment';
+                const statusText = spWaiting
+                    ? order.paymentLink
+                        ? 'Fixed price ready • pay to confirm'
+                        : 'Request sent • we’ll call you'
+                    : CUSTOMER_STATUS_LABELS[order.status] || order.status;
                 return (
                     <article key={order.id} className={`order-card is-${order.status}`}>
                         <div className="order-card-top">
                             {photo && <img className="order-card-photo" src={photo} alt="" loading="lazy" />}
                             <div className="order-card-main">
                                 <div className="order-card-title">
-                                    <strong className="order-card-vehicle">{order.vehicle?.name}</strong>
-                                    <span className={`order-status ${order.status}`}>{CUSTOMER_STATUS_LABELS[order.status] || order.status}</span>
+                                    <strong className="order-card-vehicle">{sp ? `Special item move · ${sp.items.join(', ')}` : order.vehicle?.name}</strong>
+                                    <span className={`order-status ${order.status}`}>{statusText}</span>
                                 </div>
                                 <span className="order-card-when">{order.scheduleText}</span>
                                 <span className="order-card-code">Order #{order.id}</span>
                             </div>
                             <div className="order-card-right">
-                                <span className="order-card-total-label">Paid at booking</span>
-                                <span className="order-card-total">{formatPrice(order.totalAmount)}</span>
+                                <span className="order-card-total-label">{spWaiting ? 'Fixed price' : sp ? 'Fixed price, paid' : 'Paid at booking'}</span>
+                                <span className="order-card-total">{spWaiting && !sp.quoted ? 'After our call' : formatPrice(order.totalAmount)}</span>
                             </div>
                         </div>
+                        {spWaiting && order.paymentLink && (
+                            <a className="lugg-btn lugg-btn-primary special-pay-btn" href={order.paymentLink.url}>
+                                Pay {formatPrice(order.totalAmount)} to confirm your move
+                            </a>
+                        )}
                         <div className="order-card-route">
                             <div className="order-stop">
                                 <span className="order-stop-dot pickup" />

@@ -40,6 +40,17 @@ const StatusBadge = ({ status }) => (
     <span className={`status-badge ${status}`}>{STATUS_LABELS[status] || status}</span>
 );
 
+/** „Special Item Moving”: eticheta din dispecerat până se plătește prețul fix. */
+export function specialBadgeText(order) {
+    if (!order?.special || order.status !== 'pending_payment') return null;
+    return order.special.quoted ? 'SPECIAL · AWAITING PAYMENT' : 'SPECIAL · QUOTE NEEDED';
+}
+export const SpecialBadge = ({ order }) => {
+    const text = specialBadgeText(order);
+    if (!text) return order?.special ? <span className="special-badge-admin done">SPECIAL</span> : null;
+    return <span className={`special-badge-admin ${order.special.quoted ? 'quoted' : ''}`}>{text}</span>;
+};
+
 const AdminDashboard = () => {
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -452,7 +463,7 @@ const OrdersTable = ({ orders, loading, onOpen, full }) => (
                                     </div>
                                 </td>
                             )}
-                            <td>{order.vehicle?.name}</td>
+                            <td>{order.special && order.status === 'pending_payment' ? <em className="muted-dash">After call</em> : order.vehicle?.name}</td>
                             <td>
                                 {order.driver ? (
                                     <span className="driver-chip">{order.driver.fullName}</span>
@@ -468,8 +479,11 @@ const OrdersTable = ({ orders, loading, onOpen, full }) => (
                                     <small>{fmtDateTime(order.createdAt)}</small>
                                 </div>
                             </td>
-                            <td><strong>{formatPrice(order.totalAmount)}</strong></td>
-                            <td><StatusBadge status={order.status} /></td>
+                            <td><strong>{order.special && !order.special.quoted ? 'Quote' : formatPrice(order.totalAmount)}</strong></td>
+                            <td>
+                                {specialBadgeText(order) ? <SpecialBadge order={order} /> : <StatusBadge status={order.status} />}
+                                {order.special && !specialBadgeText(order) && <SpecialBadge order={order} />}
+                            </td>
                             <td className="cell-chevron">›</td>
                         </tr>
                     ))

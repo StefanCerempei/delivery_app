@@ -20,7 +20,8 @@ async function loadOrderDto(id) {
 export async function markOrderPaid(orderId, payment) {
     const [result] = await pool.query(
         // Comenzile create de dispecer (created_by) sunt deja verificate: devin direct „confirmed”
-        `UPDATE orders SET status = IF(created_by IS NULL, 'paid', 'confirmed'), paid_at = UTC_TIMESTAMP(), payment_method = ?, card_last4 = ?, paypal_capture_id = ?
+        // La fel cererile „Special Item Moving”: prețul a fost stabilit la telefon cu dispecerul
+        `UPDATE orders SET status = IF(created_by IS NULL AND special_request = 0, 'paid', 'confirmed'), paid_at = UTC_TIMESTAMP(), payment_method = ?, card_last4 = ?, paypal_capture_id = ?
          WHERE id = ? AND status = 'pending_payment'`,
         [payment.method, payment.last4 || null, payment.paypalCaptureId || null, orderId]
     );
@@ -30,7 +31,7 @@ export async function markOrderPaid(orderId, payment) {
     if (justPaid) {
         // „Order submitted” către client + „New order to confirm” către dispecer.
         // Înainte de răspunsul HTTP — pe Hostinger orice lucru după răspuns e oprit.
-        await waitForMail(order.createdBy ? notifyOrderConfirmed(order) : notifyNewOrder(order));
+        await waitForMail(order.createdBy || order.special ? notifyOrderConfirmed(order) : notifyNewOrder(order));
         // Comandă creată de dispecer cu șofer deja alocat: șoferul primește jobul după plată
         if (order.createdBy && order.driver && !order.driver.notifiedAt) {
             const { ensureDriverToken, jobUrl } = await import('./jobs.js');

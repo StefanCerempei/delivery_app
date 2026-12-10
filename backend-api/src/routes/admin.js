@@ -4,7 +4,7 @@ import { requireAdmin, requireOwner } from '../auth.js';
 import { statusSchema, driverSchema, assignDriverSchema, adminOrderUpdateSchema, discountCodeSchema, discountPeriodSchema, adminCreateOrderSchema, parseBody } from '../validation.js';
 import crypto from 'node:crypto';
 import { insertOrderRow, newOrderCode } from '../orders.js';
-import { priceFor as priceForVehicle, MAX_DISTANCE_MILES } from '../pricing.js';
+import { priceFor as priceForVehicle, MAX_DISTANCE_MILES, VEHICLES } from '../pricing.js';
 import { withSlot } from '../slots.js';
 import { activeDiscount, checkDiscount, discountCents } from '../discounts.js';
 import { createPaymentLink } from '../paymentLinks.js';
@@ -31,6 +31,7 @@ import { emailLoginLink } from './driverPortal.js';
 import { revokeDriverSessions } from '../driverAuth.js';
 import { getSettings, setSetting } from '../settings.js';
 import bcrypt from 'bcryptjs';
+import { specialConfigForAdmin, saveSpecialConfig, detectSpecialItems } from '../specialItems.js';
 import { onJobCompleted, requestLaborPayment, markLaborCash, waiveLabor, reopenLabor, setLaborMinutes } from '../labor.js';
 
 const router = Router();
@@ -162,9 +163,10 @@ router.patch('/orders/:code', async (req, res) => {
         set('duration_mins', trip.durationMins);
         set('outbound_mins', trip.outboundMins);
         set('return_mins', trip.returnMins);
-        if (!row.labor_status || row.labor_status === 'none') set('labor_cents_per_min', price.laborCentsPerMin);
+        const fixedPrice = Number(row.special_request) === 1; // „Special Item Moving”: prețul fix nu se recalculează
+        if (!fixedPrice && (!row.labor_status || row.labor_status === 'none')) set('labor_cents_per_min', price.laborCentsPerMin);
         // Plătit online (sau plata online pornită): suma plătită rămâne; altfel prețul se actualizează
-        const applied = !row.paid_at && !row.stripe_payment_intent_id && !row.paypal_capture_id;
+        const applied = !fixedPrice && !row.paid_at && !row.stripe_payment_intent_id && !row.paypal_capture_id;
         if (applied) {
             set('base_fare_cents', price.serviceFeeCents);
             set('distance_cost_cents', price.transportationCents);
@@ -176,7 +178,7 @@ router.patch('/orders/:code', async (req, res) => {
             set('pricing_version', 2);
         }
         const offEst = row.discount_percent ? Math.round((price.totalCents * Number(row.discount_percent)) / 100) : 0;
-        priceChange = { current: row.total_cents / 100, estimated: (price.totalCents - offEst) / 100, applied };
+        priceChange = fixedPrice ? null : { current: row.total_cents / 100, estimated: (price.totalCents - offEst) / 100, applied };
     }
 
     if (!sets.length) return res.json({ order: await loadOrder(req.params.code), changes: [], priceChange });
@@ -943,6 +945,64 @@ router.post('/orders', async (req, res) => {
     }
     res.status(201).json({ order, paymentLink, customerCreated: Boolean(customer.created), autoAssigned: data.driverId === 'auto' ? order.driver?.fullName || null : undefined });
 });
+
+/**
+ * POST /admin/orders/:code/quote — „Special Item Moving”: după apel, dispecerul pune prețul fix (și vehiculul)
+ * și trimite clientului linkul de plată. { amount: 450, vehicle?: 'large_truck', send?: true }
+ * Se poate repeta cât timp nu e plătit (ex. prețul s-a schimbat): linkul vechi se anulează.
+ */
+router.post('/orders/:code/quote', async (req, res) => {
+    const amount = Math.round(Number(req.body?.amount) * 100);
+    if (!Number.isFinite(amount) || amount < 100 || amount > 5000000) return res.status(400).json({ error: 'Enter a fixed price between $1 and $50,000.' });
+    const vehicle = req.body?.vehicle;
+    if (vehicle !== undefined && !(vehicle in VEHICLES)) return res.status(400).json({ error: 'Pick a valid vehicle.' });
+    const [[row]] = await pool.query('SELECT id, code, status, special_request, special_quote_cents, checkout_session_id, paid_at FROM orders WHERE code = ?', [req.params.code]);
+    if (!row) return res.status(404).json({ error: 'Order not found.' });
+    if (!Number(row.special_request)) return res.status(409).json({ error: 'This is not a special item request.' });
+    if (row.status !== 'pending_payment' || row.paid_at) return res.status(409).json({ error: 'This request is already paid or closed.' });
+
+    // Prețul s-a schimbat: linkul vechi (cu suma veche) nu mai trebuie să poată fi plătit
+    if (row.checkout_session_id && stripe) await stripe.checkout.sessions.expire(row.checkout_session_id).catch(() => {});
+    await pool.query(
+        `UPDATE orders SET special_quote_cents = ?, total_cents = ?, special_quoted_at = UTC_TIMESTAMP(), vehicle = COALESCE(?, vehicle),
+                checkout_session_id = NULL, payment_link_url = NULL, payment_link_expires_at = NULL
+         WHERE id = ?`,
+        [amount, amount, vehicle || null, row.id]
+    );
+    await logChanges(
+        row.id,
+        [
+            { field: 'special_quote_cents', oldValue: row.special_quote_cents, newValue: amount },
+            ...(vehicle ? [{ field: 'vehicle', oldValue: null, newValue: vehicle }] : [])
+        ],
+        { actor: req.user, reason: 'Fixed price for special item move' }
+    );
+
+    if (req.body?.send === false) return res.json({ order: await loadOrder(req.params.code), paymentLink: null });
+    const link = await createPaymentLink(row.id, { base: `${req.protocol}://${req.get('host')}` });
+    if (link.error) return res.status(link.status).json({ error: link.error, order: await loadOrder(req.params.code) });
+    const order = await loadOrder(req.params.code);
+    const sent = await waitForMail(notifyPaymentLink(order, link.url, link.expiresAt));
+    res.json({ order, paymentLink: link, emailed: sent !== false });
+});
+
+/* ---------- Lista de obiecte speciale (Pricing → Special items) ---------- */
+router.get('/special-items', async (_req, res) => res.json(await specialConfigForAdmin()));
+router.put('/special-items', requireOwner, async (req, res) => {
+    const body = req.body || {};
+    if (typeof body.itemsText !== 'string' || !body.itemsText.trim()) return res.status(400).json({ error: 'The list of special items cannot be empty.' });
+    if (body.itemsText.length > 60000 || String(body.keywordsText || '').length > 10000 || String(body.excludeText || '').length > 10000) {
+        return res.status(400).json({ error: 'The list is too long.' });
+    }
+    await saveSpecialConfig({ itemsText: body.itemsText, keywordsText: String(body.keywordsText || ''), excludeText: String(body.excludeText || '') });
+    res.json(await specialConfigForAdmin());
+});
+router.post('/special-items/reset', requireOwner, async (_req, res) => {
+    await saveSpecialConfig(null);
+    res.json(await specialConfigForAdmin());
+});
+/** POST /admin/special-items/test — încearcă un text (ex. „we have a piano”) cu lista curentă. */
+router.post('/special-items/test', async (req, res) => res.json(await detectSpecialItems(String(req.body?.text || '').slice(0, 2000))));
 
 /** POST /admin/orders/:code/payment-link — trimite din nou linkul de plată (îl recreează dacă a expirat). */
 router.post('/orders/:code/payment-link', async (req, res) => {

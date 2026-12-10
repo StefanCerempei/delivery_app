@@ -14,7 +14,7 @@ const appBase = (fallback) => mailSettings.appUrl || fallback || '';
 export async function createPaymentLink(orderId, { base } = {}) {
     if (!stripe) return { error: 'Online payments are not enabled.', status: 400 };
     const [[row]] = await pool.query(
-        `SELECT o.id, o.code, o.status, o.total_cents, o.currency, o.vehicle, o.schedule_label, o.user_id,
+        `SELECT o.id, o.code, o.status, o.total_cents, o.currency, o.vehicle, o.schedule_label, o.user_id, o.special_request,
                 o.checkout_session_id, o.payment_link_url, o.payment_link_expires_at, u.email, u.stripe_customer_id
          FROM orders o JOIN users u ON u.id = o.user_id WHERE o.id = ?`,
         [orderId]
@@ -29,7 +29,9 @@ export async function createPaymentLink(orderId, { base } = {}) {
     if (row.checkout_session_id) await stripe.checkout.sessions.expire(row.checkout_session_id).catch(() => {});
 
     const root = appBase(base);
-    const name = `RELOQ ${VEHICLES[row.vehicle]?.name || 'move'} — ${row.code}`;
+    const special = Number(row.special_request) === 1;
+    if (special && !(row.total_cents > 0)) return { error: 'Set the fixed price for this special item move first.', status: 409 };
+    const name = special ? `RELOQ Special item move — ${row.code}` : `RELOQ ${VEHICLES[row.vehicle]?.name || 'move'} — ${row.code}`;
     const session = await stripe.checkout.sessions.create(
         {
             mode: 'payment',
@@ -39,7 +41,10 @@ export async function createPaymentLink(orderId, { base } = {}) {
                     price_data: {
                         currency: row.currency || config.currency,
                         unit_amount: row.total_cents,
-                        product_data: { name, description: `Booking price (reservation, service and transportation). ${row.schedule_label || ''}`.trim() }
+                        product_data: {
+                            name,
+                            description: `${special ? 'Fixed price (crew, special equipment and transportation).' : 'Booking price (reservation, service and transportation).'} ${row.schedule_label || ''}`.trim()
+                        }
                     }
                 }
             ],

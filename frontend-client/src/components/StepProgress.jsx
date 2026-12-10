@@ -3,10 +3,16 @@ import { useBooking } from '../context/BookingContext';
 import Logo from './Logo';
 import { AccountChip } from './MapPreview';
 
-const STEP_LABELS = ['Route', 'Items', 'Vehicle', 'Schedule', 'Payment'];
+const NORMAL_LABELS = ['Route', 'Items', 'Vehicle', 'Schedule', 'Payment'];
+// Cererea specială: fără vehicul (îl alege dispecerul) și fără plată acum
+const SPECIAL_LABELS = ['Route', 'Items', 'Items', 'Schedule', 'Request'];
 
 const StepProgress = () => {
-    const { currentStep, prevStep } = useBooking();
+    const { currentStep, prevStep, bookingData } = useBooking();
+    const special = Boolean(bookingData.special);
+    const STEP_LABELS = special ? SPECIAL_LABELS : NORMAL_LABELS;
+    // Pasul înapoi sare peste „Vehicle” la cererile speciale
+    const backLabel = STEP_LABELS[special && currentStep === 4 ? 1 : currentStep - 2];
 
     return (
         <div className="lugg-header">
@@ -16,7 +22,7 @@ const StepProgress = () => {
                         type="button"
                         className="step-back-btn"
                         onClick={prevStep}
-                        aria-label={`Back to ${STEP_LABELS[currentStep - 2]}`}
+                        aria-label={`Back to ${backLabel}`}
                     >
                         <span className="step-back-icon" aria-hidden="true">
                             <svg viewBox="0 0 20 20" width="16" height="16" fill="none">
@@ -25,7 +31,7 @@ const StepProgress = () => {
                         </span>
                         <span className="step-back-text">
                             <span>Back</span>
-                            <small>{STEP_LABELS[currentStep - 2]}</small>
+                            <small>{backLabel}</small>
                         </span>
                     </button>
                 ) : (

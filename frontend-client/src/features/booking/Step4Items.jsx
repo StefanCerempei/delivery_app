@@ -5,6 +5,10 @@ import Button from '../../components/Button';
 import MissingList from '../../components/MissingList';
 import { ALL_ITEMS, BY_ID, itemsToText } from '../../data/itemCatalog';
 import { detectItems } from '../../data/itemDetector';
+import { api } from '../../api/client';
+import { COMPANY } from '../../data/company';
+
+const SPECIAL_TEL = `tel:+1${COMPANY.phone.replace(/\D/g, '')}`;
 
 /** Combină obiectele alese cu notele scrise, pentru câmpul itemsDescription al comenzii. */
 function buildDescription(items, notes) {
@@ -69,7 +73,6 @@ const Step4Items = () => {
             return next;
         });
     };
-    const specialFound = items.some((it) => BY_ID[it.id]?.special);
 
     const qtyOf = (id) => items.find((it) => it.id === id)?.qty || 0;
     const totalCount = items.reduce((n, it) => n + it.qty, 0);
@@ -96,18 +99,55 @@ const Step4Items = () => {
         return next;
     };
 
+    // „Special Item Moving”: serverul verifică lista (pian, seif, hot tub… sau > 200 lbs) cu lista editabilă din dispecerat
+    const [heavy, setHeavy] = useState(Boolean(bookingData.special?.heavy));
+    const [noPhotos, setNoPhotos] = useState(Boolean(bookingData.special?.noPhotos));
+    const [specialItems, setSpecialItems] = useState(bookingData.special?.items || []);
+    const liveText = buildDescription(withSuggestions(), debouncedNotes);
+    useEffect(() => {
+        if (!liveText.trim() && !heavy) return setSpecialItems([]);
+        let cancelled = false;
+        const t = setTimeout(() => {
+            api.specialCheck(liveText, heavy)
+                .then((r) => !cancelled && setSpecialItems(r.special ? r.items : []))
+                .catch(() => {}); // fără rețea: serverul verifică oricum la trimitere
+        }, 300);
+        return () => {
+            cancelled = true;
+            clearTimeout(t);
+        };
+    }, [liveText, heavy]);
+    const isSpecial = specialItems.length > 0;
+    const needsPhoto = isSpecial && photos.length === 0 && !noPhotos;
+
     const [tried, setTried] = useState(false);
-    const handleContinue = () => {
+    const [checking, setChecking] = useState(false);
+    const handleContinue = async () => {
         const finalItems = withSuggestions();
-        if (finalItems.length === 0) return setTried(true);
+        if (finalItems.length === 0 && !heavy) return setTried(true);
+        const description = buildDescription(finalItems, notes) || 'Item over 200 lbs';
+        // Verificare finală (dacă clientul a apăsat înainte să vină răspunsul)
+        let found = specialItems;
+        setChecking(true);
+        try {
+            const r = await api.specialCheck(description, heavy);
+            found = r.special ? r.items : [];
+            setSpecialItems(found);
+        } catch {
+            // păstrăm ultimul rezultat
+        } finally {
+            setChecking(false);
+        }
+        if (found.length > 0 && photos.length === 0 && !noPhotos) return setTried(true);
         updateBookingData({
             items: finalItems,
             itemsNotes: notes.trim(),
-            itemsDescription: buildDescription(finalItems, notes),
+            itemsDescription: description,
             vehicle: null,
-            priceEstimate: null
+            priceEstimate: null,
+            special: found.length > 0 ? { items: found, heavy, noPhotos: noPhotos && photos.length === 0 } : null
         });
-        nextStep();
+        nextStep({ skipVehicle: found.length > 0 });
     };
 
     return (
@@ -180,22 +220,51 @@ const Step4Items = () => {
                         </button>
                     </div>
                 )}
-                {specialFound && (
-                    <p className="item-detect-special">
-                        Heavy or special items (like a piano or a safe) may need extra movers or equipment — our team will confirm with you
-                        before the move.
-                    </p>
-                )}
+                <label className="heavy-check">
+                    <input type="checkbox" checked={heavy} onChange={(e) => setHeavy(e.target.checked)} />
+                    <span>One of my items weighs over 200 lbs</span>
+                </label>
             </div>
 
-            <PhotoUploader photos={photos} onChange={setPhotos} />
+            {isSpecial && (
+                <div className="special-banner" role="status">
+                    <div className="special-banner-head">
+                        <span className="special-badge">Special item</span>
+                        <strong>{specialItems.join(', ')}</strong>
+                    </div>
+                    <p>
+                        This needs extra preparation, special equipment and at least 3 movers. We'll call you with a <b>fixed price</b> —
+                        nothing to pay now.
+                    </p>
+                    <p className="special-banner-photos">
+                        Please add 1–3 photos of the item so we can quote it accurately.
+                    </p>
+                    <a className="special-call" href={SPECIAL_TEL}>
+                        Prefer to talk now? Call {COMPANY.phone}
+                    </a>
+                </div>
+            )}
 
-            {tried && totalCount === 0 && suggestions.length === 0 && (
+            <PhotoUploader photos={photos} onChange={setPhotos} label={isSpecial ? 'Item photos (required · 1–3)' : undefined} />
+
+            {isSpecial && photos.length === 0 && (
+                <label className="heavy-check special-nophotos">
+                    <input type="checkbox" checked={noPhotos} onChange={(e) => setNoPhotos(e.target.checked)} />
+                    <span>Can't take photos now — text me and I'll send them</span>
+                </label>
+            )}
+
+            {tried && totalCount === 0 && suggestions.length === 0 && !heavy && (
                 <MissingList items={['At least one item — tap an item above or write it in the notes']} />
             )}
+            {tried && needsPhoto && <MissingList items={['1–3 photos of the special item (or tick “Can\'t take photos now”)']} />}
             <div className="step-footer">
-                <Button onClick={handleContinue}>
-                    {totalCount === 0 && suggestions.length === 0 ? 'Add at least one item' : 'See recommended vehicle →'}
+                <Button onClick={handleContinue} disabled={checking}>
+                    {totalCount === 0 && suggestions.length === 0 && !heavy
+                        ? 'Add at least one item'
+                        : isSpecial
+                          ? 'Continue — no payment now →'
+                          : 'See recommended vehicle →'}
                 </Button>
             </div>
             <div className="step-notes">

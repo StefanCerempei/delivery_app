@@ -27,6 +27,18 @@ const cents = (v) => Math.round(Number(v)) / 100;
 
 /** Liniile de preț ale unei comenzi salvate (model v2), sau cele vechi pentru comenzile dinainte. */
 function orderPrice(row, vehicle) {
+    // „Special Item Moving”: un singur preț fix, stabilit de dispecer (fără manoperă pe minut sau service fee)
+    if (Number(row.special_request)) {
+        const quoted = row.special_quote_cents != null;
+        return {
+            lines: quoted
+                ? [{ key: 'fixed', label: 'Special item move — fixed price', detail: 'Crew, equipment and transportation', amount: cents(row.special_quote_cents) }]
+                : [],
+            total: cents(row.total_cents),
+            labor: null,
+            fixed: true
+        };
+    }
     if (Number(row.pricing_version) >= 2) {
         const p = priceLines({
             reservationFeeCents: Number(row.time_cost_cents),
@@ -170,6 +182,16 @@ export function toOrderDto(row, { includeCustomer = false, includeDriver = false
         paidOnline: Boolean(row.paid_at) || row.status === 'paid',
         paymentMethod: row.payment_method || (row.card_last4 ? 'stripe' : null),
         createdBy: row.created_by || null,
+        // „Special Item Moving”: cererea fără plată; prețul fix îl pune dispecerul după apel
+        special: Number(row.special_request)
+            ? {
+                  items: row.special_items ? String(row.special_items).split('|').filter(Boolean) : [],
+                  quoted: row.special_quote_cents != null,
+                  quoteAmount: row.special_quote_cents != null ? cents(row.special_quote_cents) : null,
+                  quotedAt: row.special_quoted_at ? new Date(row.special_quoted_at).toISOString() : null,
+                  noPhotos: Boolean(Number(row.special_no_photos))
+              }
+            : null,
         paymentLink:
             row.status === 'pending_payment' && row.payment_link_url
                 ? { url: row.payment_link_url, expiresAt: row.payment_link_expires_at ? new Date(row.payment_link_expires_at).toISOString() : null }

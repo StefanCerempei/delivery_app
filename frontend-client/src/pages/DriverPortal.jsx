@@ -23,7 +23,8 @@ const LABOR_BADGE = {
     requested: 'Labor: payment requested',
     paid: 'Labor: paid online',
     paid_cash: 'Labor: paid in cash',
-    waived: 'Labor: waived'
+    waived: 'Labor: waived',
+    included: 'Labor: included (fixed price)'
 };
 
 const JobCard = ({ job }) => (
@@ -54,6 +55,7 @@ const JobCard = ({ job }) => (
             {job.status === 'en_route' && !job.timerRunning && <span className="badge">On the way</span>}
             {job.photos > 0 && <span className="badge">📷 {job.photos}</span>}
             {job.labor && <span className="badge">{job.labor.minutes} min labor</span>}
+            {job.special && <span className="badge">Special · fixed price</span>}
             {LABOR_BADGE[job.laborStatus] && <span className="badge">{LABOR_BADGE[job.laborStatus]}</span>}
         </div>
     </Link>

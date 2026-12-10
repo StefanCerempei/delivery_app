@@ -102,7 +102,15 @@ export const createOrderSchema = z.object({
     // Opționale pentru compatibilitate cu paginile deja deschise înainte de actualizare
     pickupDetails: locationDetailsSchema.optional(),
     dropoffDetails: locationDetailsSchema.optional(),
-    vehicle: z.enum(Object.keys(VEHICLES)),
+    // Lipsește la cererile „Special Item Moving” (vehiculul îl alege dispecerul după apel)
+    vehicle: z.enum(Object.keys(VEHICLES)).optional(),
+    // Cerere pentru obiecte speciale: fără plată acum; heavy = clientul a bifat „un obiect de peste 200 lbs”
+    special: z
+        .object({
+            heavy: z.boolean().default(false),
+            noPhotos: z.boolean().default(false)
+        })
+        .optional(),
     // Doar rezervări programate (opțiunea „Now / ASAP” a fost scoasă)
     schedule: z.object(
         {

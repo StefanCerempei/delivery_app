@@ -51,7 +51,8 @@ const LABOR_STATUS = {
     requested: 'Requested — not paid yet',
     paid: 'Paid online',
     paid_cash: 'Paid in cash',
-    waived: 'No charge'
+    waived: 'No charge',
+    included: 'Included in the fixed price'
 };
 
 /** Toate datele chitanței pentru o comandă (după cod). */
@@ -65,8 +66,8 @@ export async function receiptData(code) {
     for (const kind of ['start', 'end', 'driver']) if (signatures[kind]) images[kind] = await signatureImage(row.id, kind);
 
     const booking = order.totalAmount || 0;
-    const laborSettled = ['paid', 'paid_cash', 'waived'].includes(order.laborBilling.status);
-    const labor = order.laborBilling.status === 'waived' ? 0 : order.laborBilling.amount ?? order.laborActual?.amount ?? 0;
+    const laborSettled = ['paid', 'paid_cash', 'waived', 'included'].includes(order.laborBilling.status);
+    const labor = ['waived', 'included'].includes(order.laborBilling.status) ? 0 : order.laborBilling.amount ?? order.laborActual?.amount ?? 0;
     return {
         order,
         uuid: row.id,
@@ -166,8 +167,15 @@ export function buildReceiptPdf(d) {
     row('Paid with', bookingMethod(o));
     row('Paid at', fmtDateTime(d.bookingPaidAt));
 
-    section('Payment 2 — labor (time worked)');
-    const l = o.laborActual;
+    if (o.special) {
+        section('Labor');
+        row('Crew arrived (start)', fmtDateTime(o.timeline?.arrivedAt));
+        row('Job completed (end)', fmtDateTime(o.timeline?.completedAt));
+        row('Labor', 'Included in the fixed price (special item move)');
+    }
+    if (!o.special) section('Payment 2 — labor (time worked)');
+    const l = o.special ? null : o.laborActual;
+    if (!o.special) {
     row('Crew arrived (start)', fmtDateTime(o.timeline?.arrivedAt));
     row('Job completed (end)', fmtDateTime(o.timeline?.completedAt));
     if (o.timeline?.pausedSecs > 0) row('Crew breaks (not billed)', `${Math.round(o.timeline.pausedSecs / 60)} min`);
@@ -176,6 +184,7 @@ export function buildReceiptPdf(d) {
     row('Rate', o.price?.labor?.label);
     amount('Labor total', o.laborBilling.status === 'waived' ? '$0.00 (no charge)' : money(d.labor), { bold: true });
     row('Status', `${o.laborBilling.status === 'paid_cash' && o.laborBilling.method === 'check' ? 'Paid by check' : LABOR_STATUS[o.laborBilling.status] || o.laborBilling.status}${o.laborBilling.paidAt ? ` · ${fmtDateTime(o.laborBilling.paidAt)}` : ''}`);
+    }
 
     // Rambursări (dacă există): fiecare cu motivul; totalul devine „net paid”
     const refunded = (d.refunds || []).reduce((n, r) => n + r.amount, 0);
@@ -278,7 +287,7 @@ export async function sendFinalReceipts(code) {
         const pdf = await buildReceiptPdf(d);
         await waitForMail(
             Promise.all([
-                notifyFinalReceipt(d.order, { booking: d.booking, labor: d.labor, total: d.total, waived: d.order.laborBilling.status === 'waived' }),
+                notifyFinalReceipt(d.order, { booking: d.booking, labor: d.labor, total: d.total, waived: d.order.laborBilling.status === 'waived', included: d.order.laborBilling.status === 'included' }),
                 mailSettings.notifyTo ? notifyCompanyReceipt(d.order, pdf, mailSettings.notifyTo, d.total) : false
             ])
         );
