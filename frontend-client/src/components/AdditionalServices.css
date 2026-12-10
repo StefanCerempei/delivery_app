@@ -70,3 +70,74 @@
 .addl-btn.add { border-style: dashed; color: var(--text-2); }
 .addl-btn:disabled { opacity: 0.55; cursor: default; }
 .addl-error { margin: 0; font-size: 13.5px; color: var(--danger, #ef4444); }
+
+/* Alegerea în pași: categorie → serviciu → cost */
+.addl-step { margin: 2px 0 0; font-size: 13px; font-weight: 600; color: var(--text-2); }
+.addl-cats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.addl-cat {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    min-height: 84px;
+    padding: 12px;
+    border: 1px solid var(--line-strong, var(--line));
+    border-radius: 12px;
+    background: var(--bg, transparent);
+    color: var(--text);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: left;
+    cursor: pointer;
+}
+.addl-cat:hover, .addl-cat:focus-visible { border-color: var(--accent); outline: none; }
+.addl-cat-icon { font-size: 22px; line-height: 1; }
+.addl-crumb {
+    align-self: flex-start;
+    padding: 6px 0;
+    border: none;
+    background: none;
+    color: var(--text-2);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+.addl-services { display: flex; flex-direction: column; gap: 6px; }
+.addl-service {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 50px;
+    padding: 12px 14px;
+    border: 1px solid var(--line-strong, var(--line));
+    border-radius: 12px;
+    background: var(--bg, transparent);
+    color: var(--text);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+}
+.addl-service span { font-size: 20px; color: var(--text-2); }
+.addl-service:hover, .addl-service:focus-visible { border-color: var(--accent); outline: none; }
+.addl-chosen {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    border: 1px solid var(--accent);
+    border-radius: 12px;
+    background: var(--accent-soft, transparent);
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 700;
+}
+.addl-link { border: none; background: none; color: var(--text-2); font: inherit; font-size: 13.5px; text-decoration: underline; cursor: pointer; }
+.addl-cost { min-height: 52px; font-size: 22px; font-weight: 700; }
+.addl-money span { font-size: 20px; }
+.addl-money .addl-cost { padding-left: 30px; }
