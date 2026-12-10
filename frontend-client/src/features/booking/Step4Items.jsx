@@ -6,9 +6,7 @@ import MissingList from '../../components/MissingList';
 import { ALL_ITEMS, BY_ID, itemsToText } from '../../data/itemCatalog';
 import { detectItems } from '../../data/itemDetector';
 import { api } from '../../api/client';
-import { COMPANY } from '../../data/company';
 
-const SPECIAL_TEL = `tel:+1${COMPANY.phone.replace(/\D/g, '')}`;
 
 /** Combină obiectele alese cu notele scrise, pentru câmpul itemsDescription al comenzii. */
 function buildDescription(items, notes) {
@@ -298,15 +296,6 @@ const Step4Items = () => {
                         <span className="special-badge">Special item</span>
                         <strong>{specialItems.join(', ')}</strong>
                     </div>
-                    <p>
-                        This needs extra preparation, special equipment and at least 3 movers. We'll call you with a <b>fixed price</b>.
-                    </p>
-                    <p className="special-banner-photos">
-                        Please add 1–3 photos of the item so we can quote it accurately.
-                    </p>
-                    <a className="special-call" href={SPECIAL_TEL}>
-                        Prefer to talk now? Call {COMPANY.phone}
-                    </a>
                 </div>
             )}
 

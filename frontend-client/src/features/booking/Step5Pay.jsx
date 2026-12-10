@@ -195,7 +195,7 @@ const Step5Pay = () => {
                 // Serverul a găsit obiecte speciale: trecem pe cererea fără plată
                 updateBookingData({ special: { items: err.data.items || [], heavy: false, noPhotos: !(bookingData.photos || []).length } });
                 setOrderError('');
-                setPaymentNotice(`We found special items (${(err.data.items || []).join(', ')}). They need a fixed-price quote by phone — just send your request and we'll call you.`);
+                setPaymentNotice(''); // mesajul despre obiectul special apare deasupra butonului
                 return;
             }
             if (err.data?.code === 'DISCOUNT_INVALID') {
@@ -248,7 +248,7 @@ const Step5Pay = () => {
                 <h1>{special ? 'Account & Request' : 'Account & Payment'}</h1>
                 <p className="subtitle">
                     {special
-                        ? "Send your special item request — we'll call you with a fixed price."
+                        ? 'Create your account and send your request.'
                         : 'Create your RELOQ account for live crew tracking and complete your booking.'}
                 </p>
             </div>
@@ -505,8 +505,8 @@ const Step5Pay = () => {
                     </>
                 ) : (
                     <>
-                        {special && paymentNotice && !orderError ? (
-                            <p className="special-notice">{paymentNotice}</p>
+                        {special ? (
+                            orderError && <p className="form-inline-error">{orderError}</p>
                         ) : (
                             (orderError || paymentNotice) && <p className="form-inline-error">{orderError || paymentNotice}</p>
                         )}
@@ -547,6 +547,12 @@ const Step5Pay = () => {
                                 )}
                             </label>
                         )}
+                        {special && (
+                            <p className="special-notice">
+                                Because you have a special item ({special.items.join(', ')}), our team will contact you as soon as possible to
+                                discuss the details and give you a fixed price for crew, equipment and transportation.
+                            </p>
+                        )}
                         {payTried && <MissingList items={payMissing} />}
                         <div className="step-footer">
                             <Button
@@ -571,7 +577,7 @@ const Step5Pay = () => {
                         <div className="step-notes">
                             {special ? (
                                 <p className="trust-note">
-                                    We'll call you at {user?.phone || 'your phone number'} shortly. Questions? Call {COMPANY.phone}.
+                                    Questions? Call {COMPANY.phone}.
                                 </p>
                             ) : (
                             <p className="trust-note">
