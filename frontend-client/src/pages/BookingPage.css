@@ -2645,6 +2645,8 @@ html, body { overscroll-behavior-y: none; }
     pointer-events: none;
 }
 .step-footer > * { pointer-events: auto; }
+/* Mai multe butoane în bară (ex. pagina de succes): spațiu între ele */
+.step-footer > * + * { margin-top: 12px; }
 .step-footer.card-field-full { pointer-events: auto; }
 .step-notes {
     display: flex;
