@@ -224,7 +224,9 @@ const AuthPage = ({ mode }) => {
                 </p>
             </div>
 
-            <Link to="/" className="auth-back">← Back to booking</Link>
+            <Link to="/" className="auth-back">
+                <span className="auth-back-arrow" aria-hidden="true">←</span> Back to booking
+            </Link>
             {!isSignup && (
                 <Link to="/driver" className="auth-back auth-driver-link">
                     RELOQ driver? Log in to the driver panel →

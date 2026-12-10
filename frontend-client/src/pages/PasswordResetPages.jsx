@@ -20,7 +20,9 @@ const AuthShell = ({ title, subtitle, children }) => (
             </div>
             {children}
         </div>
-        <Link to="/login" className="auth-back">← Back to log in</Link>
+        <Link to="/login" className="auth-back">
+            <span className="auth-back-arrow" aria-hidden="true">←</span> Back to log in
+        </Link>
     </div>
 );
 

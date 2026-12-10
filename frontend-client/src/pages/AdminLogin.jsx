@@ -91,7 +91,7 @@ const AdminLogin = () => {
             </div>
 
             <Link to="/" className="auth-back admin-back-link">
-                ← Back to RELOQ
+                <span className="auth-back-arrow" aria-hidden="true">←</span> Back to RELOQ
             </Link>
         </div>
     );
