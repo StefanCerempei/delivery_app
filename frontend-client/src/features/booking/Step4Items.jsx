@@ -171,15 +171,26 @@ const Step4Items = () => {
         const word = `\\b${t.typed.replace(/[^A-Za-z]/g, '')}\\b`;
         const re = new RegExp(word, 'gi');
         const has = (text) => new RegExp(word, 'i').test(text);
-        const fixed = notes.replace(re, t.suggestion);
+        // „Pump industrial” → „Industrial Pump”: dacă o bucată din text are exact cuvintele obiectului special,
+        // o scriem cu numele lui din listă (și în ordinea lui), ca sugestia „We found” să apară corectat
+        const key = (str) => str.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).sort().join(' ');
+        const names = (t.items || []).map((n) => [key(n), n]);
+        const canon = (text) =>
+            text.replace(/[^,;\n]+/g, (seg) => {
+                const m = seg.match(/^(\s*(?:\d+\s*[x×]?\s+)?)(.*?)(\s*)$/i);
+                const hit = names.find(([k]) => k && k === key(m[2]));
+                return hit ? `${m[1]}${hit[1]}${m[3]}` : seg;
+            });
+        const fix = (text) => canon(text.replace(re, t.suggestion));
+        const fixed = fix(notes);
         setNotes(fixed);
         setDebouncedNotes(fixed);
-        const fixedTeam = teamNotes.replace(re, t.suggestion);
+        const fixedTeam = fix(teamNotes);
         setTeamNotes(fixedTeam);
         setDebouncedTeam(fixedTeam);
-        setItems((prev) => prev.map((it) => (has(it.label) ? { ...it, label: it.label.replace(re, t.suggestion) } : it)));
+        setItems((prev) => prev.map((it) => (has(it.label) ? { ...it, label: fix(it.label) } : it)));
         setCustomDefs((prev) =>
-            Object.fromEntries(Object.entries(prev).map(([id, d]) => [id, has(d.label) ? { ...d, label: d.label.replace(re, t.suggestion) } : d]))
+            Object.fromEntries(Object.entries(prev).map(([id, d]) => [id, has(d.label) ? { ...d, label: fix(d.label) } : d]))
         );
         setTypos((list) => list.filter((x) => x.typed.toLowerCase() !== t.typed.toLowerCase()));
     };
