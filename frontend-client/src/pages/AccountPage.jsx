@@ -241,7 +241,11 @@ const OrderSection = ({ title, orders }) => (
                 const spWaiting = sp && order.status === 'pending_payment';
                 // Confirmată cu plata cash / după job, încă neplătită
                 const spDue = sp && sp.quoted && !sp.paid && !spWaiting && order.status !== 'cancelled';
-                const statusText = spWaiting
+                // Comandă normală care așteaptă plata prin link (ex. creată / modificată de dispecer)
+                const linkDue = !sp && order.status === 'pending_payment' && Boolean(order.paymentLink);
+                const statusText = linkDue
+                    ? 'Payment needed • pay to confirm'
+                    : spWaiting
                     ? order.paymentLink
                         ? 'Fixed price ready • pay to confirm'
                         : 'Request sent • we’ll call you'
@@ -260,7 +264,9 @@ const OrderSection = ({ title, orders }) => (
                             </div>
                             <div className="order-card-right">
                                 <span className="order-card-total-label">
-                                    {spWaiting
+                                    {linkDue
+                                        ? 'Due to confirm your move'
+                                        : spWaiting
                                         ? 'Fixed price'
                                         : spDue
                                           ? sp.payment === 'cash'
@@ -273,9 +279,9 @@ const OrderSection = ({ title, orders }) => (
                                 <span className="order-card-total">{spWaiting && !sp.quoted ? 'After our call' : formatPrice(order.totalAmount)}</span>
                             </div>
                         </div>
-                        {(spWaiting || spDue) && order.paymentLink && (
+                        {(spWaiting || spDue || linkDue) && order.paymentLink && (
                             <a className="lugg-btn lugg-btn-primary special-pay-btn" href={order.paymentLink.url}>
-                                {spWaiting ? `Pay ${formatPrice(order.totalAmount)} to confirm your move` : `Pay ${formatPrice(order.totalAmount)}`}
+                                {spWaiting || linkDue ? `Pay ${formatPrice(order.totalAmount)} to confirm your move` : `Pay ${formatPrice(order.totalAmount)}`}
                             </a>
                         )}
                         <div className="order-card-route">
