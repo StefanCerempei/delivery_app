@@ -441,6 +441,13 @@ export const DEFAULT_EXCLUDE = [
     'marble look', 'faux marble', 'granite look', 'statue of liberty', 'arcade street', 'organ donor', 'organizer'
 ];
 
+/*
+ * Obiecte obișnuite din lista site-ului (pasul Items) al căror nume seamănă cu un obiect special.
+ * Eticheta exactă nu declanșează nimic: „Artwork / framed picture” e un tablou normal, nu „Oversized Framed Artwork”.
+ * Textul scris de client („large framed artwork”, „oversized painting”) rămâne special.
+ */
+const REGULAR_ITEM_LABELS = ['Artwork / framed picture'];
+
 /* --------------------------------------------------------------- text → cuvinte --------------------------------------------------------------- */
 
 // Scrieri diferite ale aceluiași lucru → forma din listă
@@ -600,6 +607,7 @@ function mask(seg, exclude) {
     }
     return out;
 }
+const REGULAR_ITEMS = REGULAR_ITEM_LABELS.map((l) => tokens(l));
 const hasPhrase = (seg, words) => seg.some((_, i) => words.every((w, k) => seg[i + k] === w));
 
 const ignoreWords = (s) =>
@@ -622,13 +630,15 @@ function exactFind(text, { entries, keywords, exclude }, ignore) {
     const fullMatches = [];
     const keywordHits = [];
     for (const seg of segments(String(text || '').slice(0, MAX_TEXT))) {
+        // Etichetele obiectelor obișnuite din listă nu declanșează nimic; excluderile („digital piano”) doar cuvintele-cheie
+        const plain = mask(seg, REGULAR_ITEMS);
+        const masked = mask(plain, exclude);
         for (const e of entries) {
-            if (windowHas(seg, e.words)) {
+            if (windowHas(plain, e.words)) {
                 fullMatches.push(e);
                 add(e.name);
             }
         }
-        const masked = mask(seg, exclude);
         for (const k of keywords) if (hasPhrase(masked, k.words)) keywordHits.push(k);
     }
     // „Upright Piano” a fost găsit undeva în text: nu mai adăugăm și „Piano” (nici din altă propoziție)
