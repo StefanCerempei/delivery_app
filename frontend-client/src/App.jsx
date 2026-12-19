@@ -4,22 +4,23 @@ import BookingPage from './pages/BookingPage';
 import { BookingProvider } from './context/BookingContext';
 import { AuthProvider } from './context/AuthContext';
 import GlobalLoadingBar from './components/GlobalLoadingBar';
+import AppErrorBoundary, { retryImport } from './components/AppErrorBoundary';
 // Restul paginilor se descarcă doar când sunt deschise (pagina de rezervare pornește mai repede)
-const AdminLogin = lazy(() => import('./pages/AdminLogin'));
-const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
-const AdminOrderDetail = lazy(() => import('./pages/AdminOrderDetail'));
-const DriverJobPage = lazy(() => import('./pages/DriverJobPage'));
-const DriverPortal = lazy(() => import('./pages/DriverPortal'));
-const AboutPage = lazy(() => import('./pages/CompanyPages').then((m) => ({ default: m.AboutPage })));
-const ContactPage = lazy(() => import('./pages/CompanyPages').then((m) => ({ default: m.ContactPage })));
-const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
-const TermsOfService = lazy(() => import('./pages/TermsOfService'));
-const AuthPage = lazy(() => import('./pages/AuthPage'));
-const AccountPage = lazy(() => import('./pages/AccountPage'));
-const AccountSettingsPage = lazy(() => import('./pages/AccountSettingsPage'));
-const ForgotPasswordPage = lazy(() => import('./pages/PasswordResetPages').then((m) => ({ default: m.ForgotPasswordPage })));
-const ResetPasswordPage = lazy(() => import('./pages/PasswordResetPages').then((m) => ({ default: m.ResetPasswordPage })));
-const PaymentCompletePage = lazy(() => import('./pages/PaymentCompletePage'));
+const AdminLogin = lazy(retryImport(() => import('./pages/AdminLogin')));
+const AdminDashboard = lazy(retryImport(() => import('./pages/AdminDashboard')));
+const AdminOrderDetail = lazy(retryImport(() => import('./pages/AdminOrderDetail')));
+const DriverJobPage = lazy(retryImport(() => import('./pages/DriverJobPage')));
+const DriverPortal = lazy(retryImport(() => import('./pages/DriverPortal')));
+const AboutPage = lazy(retryImport(() => import('./pages/CompanyPages').then((m) => ({ default: m.AboutPage }))));
+const ContactPage = lazy(retryImport(() => import('./pages/CompanyPages').then((m) => ({ default: m.ContactPage }))));
+const PrivacyPolicy = lazy(retryImport(() => import('./pages/PrivacyPolicy')));
+const TermsOfService = lazy(retryImport(() => import('./pages/TermsOfService')));
+const AuthPage = lazy(retryImport(() => import('./pages/AuthPage')));
+const AccountPage = lazy(retryImport(() => import('./pages/AccountPage')));
+const AccountSettingsPage = lazy(retryImport(() => import('./pages/AccountSettingsPage')));
+const ForgotPasswordPage = lazy(retryImport(() => import('./pages/PasswordResetPages').then((m) => ({ default: m.ForgotPasswordPage }))));
+const ResetPasswordPage = lazy(retryImport(() => import('./pages/PasswordResetPages').then((m) => ({ default: m.ResetPasswordPage }))));
+const PaymentCompletePage = lazy(retryImport(() => import('./pages/PaymentCompletePage')));
 // Stiluri folosite și de pagina de rezervare (câmpuri de cont, linkuri legale) — încărcate de la început
 import './pages/Account.css';
 import './pages/Legal.css';
@@ -30,6 +31,7 @@ function App() {
         <Router>
             <AuthProvider>
             <GlobalLoadingBar />
+            <AppErrorBoundary>
             <Suspense fallback={null}>
             <Routes>
                 {/* Fluxul Clientului */}
@@ -72,6 +74,7 @@ function App() {
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
             </Suspense>
+            </AppErrorBoundary>
             </AuthProvider>
         </Router>
     );
