@@ -1014,6 +1014,26 @@ router.post('/orders/:code/quote', async (req, res) => {
 });
 
 /**
+ * POST /admin/orders/:code/special-items/remove { item } — scoate un obiect din lista „Special items”
+ * (ex. detectat greșit). Ultimul obiect nu se scoate aici: comanda devine normală cu „make-standard”.
+ */
+router.post('/orders/:code/special-items/remove', async (req, res) => {
+    const item = typeof req.body?.item === 'string' ? req.body.item.trim() : '';
+    if (!item) return res.status(400).json({ error: 'Pick the item to remove.' });
+    const [[row]] = await pool.query('SELECT id, status, special_request, special_items, paid_at FROM orders WHERE code = ?', [req.params.code]);
+    if (!row) return res.status(404).json({ error: 'Order not found.' });
+    if (!Number(row.special_request)) return res.status(409).json({ error: 'This is not a special item request.' });
+    if (row.paid_at || !['pending_payment', 'confirmed'].includes(row.status)) return res.status(409).json({ error: 'This request is already paid or in progress.' });
+    const items = String(row.special_items || '').split('|').filter(Boolean);
+    if (!items.includes(item)) return res.status(404).json({ error: 'That item is not on the list.' });
+    const rest = items.filter((x) => x !== item);
+    if (!rest.length) return res.status(409).json({ error: 'This is the last special item. Make it a standard order instead.', code: 'LAST_ITEM' });
+    await pool.query('UPDATE orders SET special_items = ? WHERE id = ?', [rest.join('|'), row.id]);
+    await logChanges(row.id, [{ field: 'special_items', oldValue: items.join(', '), newValue: rest.join(', ') }], { actor: req.user, reason: `Removed special item: ${item}` });
+    res.json({ order: await loadOrder(req.params.code) });
+});
+
+/**
  * POST /admin/orders/:code/make-standard { vehicle } — cererea a fost marcată „Special” din greșeală (ex. un obiect
  * scris greșit). Devine comandă normală: prețul standard al vehiculului ales (rezervare + serviciu + transport,
  * manoperă pe minut după job) și clientul primește pe email linkul de plată pentru depozit.

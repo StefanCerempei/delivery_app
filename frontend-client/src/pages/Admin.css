@@ -1299,3 +1299,9 @@ a.crm-ghost-btn { display: inline-flex; align-items: center; text-decoration: no
 /* Cerere marcată „Special” din greșeală → comandă normală */
 .special-standard { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 16px; padding-top: 14px; border-top: 1px dashed rgba(255, 255, 255, 0.12); }
 .special-standard .record-sub { margin: 0; }
+/* Obiectele speciale, fiecare cu buton de ștergere (detectate greșit) */
+.special-item-chips { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+.special-item-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border: 1px solid rgba(245, 158, 11, 0.45); border-radius: 999px; background: rgba(245, 158, 11, 0.1); }
+.special-item-chip button { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: none; border-radius: 50%; background: rgba(255, 255, 255, 0.08); color: inherit; font-size: 15px; line-height: 1; cursor: pointer; }
+.special-item-chip button:hover { background: #ef4444; color: #fff; }
+.special-item-chip button:disabled { opacity: 0.5; cursor: default; }

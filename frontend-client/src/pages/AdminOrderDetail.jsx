@@ -318,6 +318,7 @@ const FIELD_LABELS = {
     schedule_label: 'Arrival window (label)',
     vehicle: 'Vehicle',
     special_request: 'Order type',
+    special_items: 'Special items',
     special_quote_cents: 'Fixed price (cents)',
     special_payment: 'Special payment',
     items_description: 'Items',
@@ -477,11 +478,11 @@ const SpecialQuoteCard = ({ order, onUpdated }) => {
         );
     };
     // Marcat „Special” din greșeală (obiect scris greșit): devine comandă normală cu prețul standard
-    const makeStandard = () => {
+    const makeStandard = (lastItem) => {
         const name = VEHICLES.find((v) => v.id === vehicle)?.name || vehicle;
         if (
             !window.confirm(
-                `Change ${order.id} to a standard order with ${name}?\n\nThe standard price is calculated (booking + per-minute labor after the job) and the customer gets an email with the payment link for the deposit.`
+                `${lastItem ? `“${lastItem}” is the only special item, so ${order.id} becomes a standard order with ${name}.` : `Change ${order.id} to a standard order with ${name}?`}\n\nThe standard price is calculated (booking + per-minute labor after the job) and the customer gets an email with the payment link for the deposit.`
             )
         )
             return;
@@ -493,6 +494,12 @@ const SpecialQuoteCard = ({ order, onUpdated }) => {
                   : 'Changed to a standard order.'
         );
     };
+    // Șterge un obiect special detectat greșit; ultimul → comanda devine normală
+    const removeItem = (item) => {
+        if (sp.items.length <= 1) return makeStandard(item);
+        if (!window.confirm(`Remove “${item}” from the special items?`)) return;
+        run(`rm-${item}`, () => api.adminRemoveSpecialItem(order.id, item), `Removed “${item}”.`);
+    };
     const markPaid = (method) =>
         window.confirm(`Mark ${formatMoney(order.totalAmount)} as paid (${method})?`) &&
         run(method, () => api.adminSpecialPaid(order.id, method), 'Marked as paid.');
@@ -503,7 +510,24 @@ const SpecialQuoteCard = ({ order, onUpdated }) => {
                 <h3>Special item move</h3>
                 <SpecialBadge order={order} />
             </div>
-            <Row label="Special items">{sp.items.join(', ') || '—'}</Row>
+            <Row label="Special items">
+                {sp.items.length ? (
+                    <span className="special-item-chips">
+                        {sp.items.map((it) => (
+                            <span key={it} className="special-item-chip">
+                                {it}
+                                {canQuote && (
+                                    <button type="button" aria-label={`Delete ${it}`} title="Delete this special item" disabled={busy !== null} onClick={() => removeItem(it)}>
+                                        ×
+                                    </button>
+                                )}
+                            </span>
+                        ))}
+                    </span>
+                ) : (
+                    '—'
+                )}
+            </Row>
             <Row label="Customer phone">
                 {order.customer?.phone ? <a href={`tel:${order.customer.phone.replace(/[^\d+]/g, '')}`}>{order.customer.phone}</a> : '—'}
             </Row>
@@ -604,7 +628,7 @@ const SpecialQuoteCard = ({ order, onUpdated }) => {
                         If the customer picked the wrong item, make this a standard order with the vehicle above. The customer gets the
                         normal price and a payment link for the deposit.
                     </p>
-                    <button type="button" className="crm-ghost-btn" disabled={busy !== null} onClick={makeStandard}>
+                    <button type="button" className="crm-ghost-btn" disabled={busy !== null} onClick={() => makeStandard()}>
                         {busy === 'standard' ? 'Changing…' : 'Make it a standard order'}
                     </button>
                 </div>
