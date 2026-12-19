@@ -442,11 +442,38 @@ export const DEFAULT_EXCLUDE = [
 ];
 
 /*
- * Obiecte obișnuite din lista site-ului (pasul Items) al căror nume seamănă cu un obiect special.
- * Eticheta exactă nu declanșează nimic: „Artwork / framed picture” e un tablou normal, nu „Oversized Framed Artwork”.
- * Textul scris de client („large framed artwork”, „oversized painting”) rămâne special.
+ * Obiectele OBIȘNUITE din grila site-ului (pasul Items: ITEM_CATALOG + EXTRA_ITEMS fără `special`, din
+ * frontend-client/src/data). Clientul le alege din listă la preț normal, deci alese ca atare („2× Wine fridge”)
+ * nu fac niciodată comanda „Special” — altfel clientul nu mai poate plăti (ex. „Artwork / framed picture”).
+ * Textul scris de client („large framed artwork”, „oversized painting”) se verifică în continuare.
+ * Când adaugi un obiect obișnuit în grilă, adaugă-i eticheta și aici.
  */
-const REGULAR_ITEM_LABELS = ['Artwork / framed picture'];
+const REGULAR_ITEM_LABELS = [
+    '3-seat sofa', 'Loveseat', 'Armchair', 'Coffee table', 'Large TV', 'TV stand', 'Bookshelf', 'Queen mattress', 'King mattress',
+    'Bed frame', 'Dresser', 'Nightstand', 'Wardrobe', 'Mirror', 'Refrigerator', 'Washer', 'Dryer', 'Dishwasher', 'Microwave',
+    'Stove / oven', 'Dining table', 'Dining chair', 'Bar stool', 'Cabinet', 'Office desk', 'Office chair', 'Filing cabinet', 'Monitor',
+    'Small box', 'Medium box', 'Large box', 'Suitcase', 'Bicycle', 'Rug', 'Lamp', 'Large plant', 'Sectional sofa', 'Recliner', 'Ottoman',
+    'Futon', 'Small TV', 'Entertainment center', 'Side table', 'Twin / full mattress', 'Bunk bed', 'Crib', 'Chest of drawers', 'Vanity',
+    'Chest freezer', 'Mini fridge', 'Kitchen table', 'Treadmill', 'Exercise bike', 'Elliptical', 'Weight set / bench', 'Grill / BBQ',
+    'Patio set', 'Lawn mower', 'Tool chest', 'Printer', 'Computer / PC', 'Artwork / framed picture', 'Bag / duffel', 'Storage tote',
+    'Kayak / canoe', 'Keyboard (digital piano)', 'Shelving unit', 'Dog house', 'Pet crate / bed', 'Trampoline', 'Kids playset', 'Stroller',
+    'High chair', 'Wall-mounted TV', 'Air conditioner', 'Generator', 'Snow blower', 'Guitar / instrument', 'Drum set', 'Chaise lounge',
+    'Bean bag', 'Console table', 'Fireplace screen / tools', 'Room divider', 'Bar cart', 'Wine rack', 'Speaker / sound system',
+    'Record player / stereo', 'Daybed', 'Toddler bed', 'Changing table', 'Bassinet', 'Toy chest', 'Jewelry armoire', 'Shoe rack',
+    'Clothes rack', 'Wardrobe box', 'Crib mattress', 'Kitchen island / cart', 'Bench', 'Pantry cabinet', 'Wine fridge', 'Range hood',
+    'Dish pack box', 'Small kitchen appliance', 'Utility sink', 'Dehumidifier / heater', 'Vacuum cleaner', 'Ironing board', 'Ladder',
+    'Workbench', 'Garage storage rack', 'Garage cabinet', 'Pressure washer', 'Leaf blower / trimmer', 'Wheelbarrow', 'Tire', 'Power tools',
+    'Standing desk', 'L-shaped / corner desk', 'Whiteboard', 'Large bookcase', 'Credenza', 'Outdoor sofa / sectional', 'Patio umbrella',
+    'Fire pit', 'Planter / pot', 'Hammock', 'Patio heater', 'Garden bench', 'Smoker', 'Pizza oven', 'Rowing machine', 'Ping-pong table',
+    'Foosball / air hockey table', 'Golf bag', 'Skis / snowboard', 'Surfboard / paddleboard', 'Sewing machine', 'Easel', 'Telescope',
+    'Amplifier', 'Car seat', 'Play kitchen', 'Dollhouse', 'Kids table and chairs', 'Ride-on toy car', 'Wheelchair', 'Lift chair',
+    'Massage table', 'Banker box', 'Projector / screen', 'E-bike', 'Plastic bin', 'Lamp shade'
+];
+
+/** Excluderi adăugate după prima pornire: intră și în bazele de date deja completate (INSERT IGNORE, o singură dată). */
+const ADDED_EXCLUDE = ['electric piano', 'stage piano', 'safe deposit box', 'small statue', 'small sculpture', 'mini statue'];
+/** Cuvinte-cheie adăugate după prima pornire (tablourile / oglinzile supradimensionate scrise de client). */
+const ADDED_KEYWORDS = ['oversized painting', 'oversized artwork', 'oversized art', 'oversized mirror', 'oversized picture', 'oversized frame'];
 
 /* --------------------------------------------------------------- text → cuvinte --------------------------------------------------------------- */
 
@@ -534,11 +561,16 @@ export async function setupSpecialItems() {
         UNIQUE KEY uq_special_items (kind, name)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci`);
     const [[{ n }]] = await pool.query('SELECT COUNT(*) AS n FROM special_items');
-    if (n > 0) return;
+    if (n > 0) {
+        await pool.query('INSERT IGNORE INTO special_items (kind, category, name) VALUES ?', [
+            [...ADDED_EXCLUDE.map((name) => ['exclude', null, name]), ...ADDED_KEYWORDS.map((name) => ['keyword', null, name])]
+        ]);
+        return;
+    }
     const rows = [
         ...DEFAULT_SPECIAL_ITEMS.flatMap((c) => c.items.map((name) => ['item', c.category, name.slice(0, 120)])),
-        ...DEFAULT_KEYWORDS.map((name) => ['keyword', null, name]),
-        ...DEFAULT_EXCLUDE.map((name) => ['exclude', null, name])
+        ...[...DEFAULT_KEYWORDS, ...ADDED_KEYWORDS].map((name) => ['keyword', null, name]),
+        ...[...DEFAULT_EXCLUDE, ...ADDED_EXCLUDE].map((name) => ['exclude', null, name])
     ];
     await pool.query('INSERT IGNORE INTO special_items (kind, category, name) VALUES ?', [rows]);
     console.log(`[reloq] Lista obiectelor speciale a fost pusă în baza de date (${rows.length} rânduri).`);
@@ -565,7 +597,7 @@ async function loadConfig() {
     } catch (err) {
         console.warn(`[reloq] Nu am putut citi special_items: ${err.message}`);
     }
-    return { items: DEFAULT_SPECIAL_ITEMS, keywords: DEFAULT_KEYWORDS, exclude: DEFAULT_EXCLUDE };
+    return { items: DEFAULT_SPECIAL_ITEMS, keywords: [...DEFAULT_KEYWORDS, ...ADDED_KEYWORDS], exclude: [...DEFAULT_EXCLUDE, ...ADDED_EXCLUDE] };
 }
 
 async function compiled() {
@@ -607,7 +639,13 @@ function mask(seg, exclude) {
     }
     return out;
 }
-const REGULAR_ITEMS = REGULAR_ITEM_LABELS.map((l) => tokens(l));
+const REGULAR_ITEMS = new Set(REGULAR_ITEM_LABELS.map((l) => tokens(l).join(' ')));
+/** Bucata e exact eticheta unui obiect obișnuit, cu sau fără cantitate în față („1×”, „2x”, „3”). */
+const isRegularItem = (seg) => {
+    let i = seg[0] === 'additional' && seg[1] === 'item' ? 2 : 0; // „Additional items: wine fridge”
+    while (i < seg.length && /^\d+x?$/.test(seg[i])) i++;
+    return i < seg.length && REGULAR_ITEMS.has(seg.slice(i).join(' '));
+};
 const hasPhrase = (seg, words) => seg.some((_, i) => words.every((w, k) => seg[i + k] === w));
 
 const ignoreWords = (s) =>
@@ -630,11 +668,11 @@ function exactFind(text, { entries, keywords, exclude }, ignore) {
     const fullMatches = [];
     const keywordHits = [];
     for (const seg of segments(String(text || '').slice(0, MAX_TEXT))) {
-        // Etichetele obiectelor obișnuite din listă nu declanșează nimic; excluderile („digital piano”) doar cuvintele-cheie
-        const plain = mask(seg, REGULAR_ITEMS);
-        const masked = mask(plain, exclude);
+        // Un obiect obișnuit ales din grilă („1× Wine fridge”): bucata întreagă e doar eticheta lui → nu e special
+        if (isRegularItem(seg)) continue;
+        const masked = mask(seg, exclude);
         for (const e of entries) {
-            if (windowHas(plain, e.words)) {
+            if (windowHas(seg, e.words)) {
                 fullMatches.push(e);
                 add(e.name);
             }
