@@ -405,7 +405,7 @@ const PaymentLinkBox = ({ order, onUpdated }) => {
                     <a href={link.url} target="_blank" rel="noopener noreferrer" className="paylink-url">
                         {link.url}
                     </a>
-                    {link.expiresAt && <small className="record-line-detail">Valid until {fmtWhen(link.expiresAt)}</small>}
+                    <small className="record-line-detail">{link.expiresAt ? `Valid until ${fmtWhen(link.expiresAt)}` : 'Works until the order is paid — no expiry.'}</small>
                 </>
             ) : (
                 <small className="record-line-detail">No link yet.</small>

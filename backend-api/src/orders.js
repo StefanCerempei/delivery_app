@@ -1,6 +1,7 @@
 // Funcții comune pentru comenzi (folosite de rutele client și admin).
 import crypto from 'node:crypto';
 import { VEHICLES, priceLines } from './pricing.js';
+import { mailSettings } from './mailer.js';
 
 const CODE_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // fără O și I (se confundă cu 0 și 1)
 const CODE_DIGITS = '23456789'; // fără 0 și 1
@@ -211,7 +212,9 @@ export function toOrderDto(row, { includeCustomer = false, includeDriver = false
             : null,
         paymentLink:
             (row.status === 'pending_payment' || (Number(row.special_request) && !row.paid_at && row.status !== 'cancelled')) && row.payment_link_url
-                ? { url: row.payment_link_url, expiresAt: row.payment_link_expires_at ? new Date(row.payment_link_expires_at).toISOString() : null }
+                ? row.pay_token && mailSettings.appUrl
+                    ? { url: `${mailSettings.appUrl}/pay/${row.pay_token}`, expiresAt: null } // linkul RELOQ: nu expiră
+                    : { url: row.payment_link_url, expiresAt: row.payment_link_expires_at ? new Date(row.payment_link_expires_at).toISOString() : null }
                 : null
     };
 

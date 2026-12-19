@@ -99,6 +99,8 @@ export async function migrate() {
     await addColumnIfMissing('orders', 'checkout_session_id', 'VARCHAR(255) NULL AFTER created_by');
     await addColumnIfMissing('orders', 'payment_link_url', 'TEXT NULL AFTER checkout_session_id');
     await addColumnIfMissing('orders', 'payment_link_expires_at', 'DATETIME NULL AFTER payment_link_url');
+    // Linkul de plată RELOQ (/pay/<token>): nu expiră; la fiecare deschidere dă o sesiune Stripe valabilă
+    await addColumnIfMissing('orders', 'pay_token', 'CHAR(32) NULL AFTER payment_link_expires_at');
     // Chitanța finală (client) + PDF-ul oficial (firmă) trimise o singură dată
     await addColumnIfMissing('orders', 'receipt_sent_at', 'DATETIME NULL AFTER payment_link_expires_at');
     // Rezervări neterminate: emailul de recuperare trimis / lead închis de dispecer

@@ -581,7 +581,7 @@ export function notifyPaymentLink(order, url, expiresAt) {
                 ? `Hi ${esc(firstName)}, thanks for talking with us! As agreed, here is the fixed price for your special item move. Pay securely online to confirm your booking.`
                 : `Hi ${esc(firstName)}, thanks for calling RELOQ! We reserved your move. Pay the booking price securely online to confirm it.`,
             body: `${detailsTable(rows)}${button(url, `Pay ${money2(order.totalAmount)}`)}
-<p style="margin:16px 0 0;font-size:13px;line-height:1.55;color:${BRAND.gray}">${until ? `The payment link works until ${esc(until)}. ` : ''}Payments are processed securely by Stripe.</p>
+<p style="margin:16px 0 0;font-size:13px;line-height:1.55;color:${BRAND.gray}">${until ? `The payment link works until ${esc(until)}. ` : 'The payment link stays active until your booking is paid. '}Payments are processed securely by Stripe.</p>
 <p style="margin:12px 0 0;font-size:13px;line-height:1.55;color:${BRAND.gray}">${esc(laborNote(order))}</p>`
         }),
         text: `Your RELOQ move is reserved. Pay ${money2(order.totalAmount)} to confirm it: ${url}\n\n${orderText(order, rows)}\n\n${laborNote(order)}`

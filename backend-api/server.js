@@ -24,6 +24,7 @@ import stripeWebhookRoutes from './src/routes/stripeWebhook.js';
 import driverJobRoutes from './src/routes/driverJob.js';
 import driverPortalRoutes from './src/routes/driverPortal.js';
 import mcpRoutes, { serverCard } from './src/routes/mcp.js';
+import { openPayLink } from './src/paymentLinks.js';
 import { classifyPath, baseUrl, renderHtml, renderMarkdown, robotsTxt, sitemapXml, llmsTxt, pageLastmods } from './src/agentReady.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -210,6 +211,16 @@ app.get(['/.well-known/mcp/server-card.json', '/.well-known/mcp.json'], publicCo
     res.set('Cache-Control', 'public, max-age=3600').json(serverCard(baseUrl(req)));
 });
 app.use('/mcp', publicCors, mcpRoutes);
+
+// Linkul de plată trimis clientului (nu expiră): duce la o pagină Stripe valabilă sau la contul lui
+app.get('/pay/:token', async (req, res) => {
+    try {
+        res.set('Cache-Control', 'no-store').redirect(303, await openPayLink(req.params.token, { base: baseUrl(req) }));
+    } catch (err) {
+        console.error('[reloq] /pay:', err.message);
+        res.redirect(303, '/account');
+    }
+});
 
 // Site-ul React
 if (fs.existsSync(distDir)) {
