@@ -317,6 +317,9 @@ const FIELD_LABELS = {
     scheduled_for: 'Arrival window',
     schedule_label: 'Arrival window (label)',
     vehicle: 'Vehicle',
+    special_request: 'Order type',
+    special_quote_cents: 'Fixed price (cents)',
+    special_payment: 'Special payment',
     items_description: 'Items',
     total_cents: 'Booking price (cents)',
     distance_miles: 'Distance (mi)'
@@ -473,6 +476,23 @@ const SpecialQuoteCard = ({ order, onUpdated }) => {
                 : `Order confirmed — ${SPECIAL_PAY_TEXT[payment].toLowerCase()}. Confirmation emailed to the customer.`
         );
     };
+    // Marcat „Special” din greșeală (obiect scris greșit): devine comandă normală cu prețul standard
+    const makeStandard = () => {
+        const name = VEHICLES.find((v) => v.id === vehicle)?.name || vehicle;
+        if (
+            !window.confirm(
+                `Change ${order.id} to a standard order with ${name}?\n\nThe standard price is calculated (booking + per-minute labor after the job) and the customer gets an email with the payment link for the deposit.`
+            )
+        )
+            return;
+        run('standard', () => api.adminMakeStandard(order.id, { vehicle }), (res) =>
+            res.emailed
+                ? `Changed to a standard order — payment link emailed to ${order.customer?.email}.`
+                : res.paymentLink
+                  ? 'Changed to a standard order. Copy the payment link below and text it to the customer.'
+                  : 'Changed to a standard order.'
+        );
+    };
     const markPaid = (method) =>
         window.confirm(`Mark ${formatMoney(order.totalAmount)} as paid (${method})?`) &&
         run(method, () => api.adminSpecialPaid(order.id, method), 'Marked as paid.');
@@ -576,6 +596,18 @@ const SpecialQuoteCard = ({ order, onUpdated }) => {
                     </button>
                     {sp.quoted && sp.payment === 'link' && order.status === 'pending_payment' && <PaymentLinkBox order={order} onUpdated={onUpdated} />}
                 </form>
+            )}
+            {canQuote && (
+                <div className="special-standard">
+                    <span className="crm-field-label">Not a special item?</span>
+                    <p className="record-sub">
+                        If the customer picked the wrong item, make this a standard order with the vehicle above. The customer gets the
+                        normal price and a payment link for the deposit.
+                    </p>
+                    <button type="button" className="crm-ghost-btn" disabled={busy !== null} onClick={makeStandard}>
+                        {busy === 'standard' ? 'Changing…' : 'Make it a standard order'}
+                    </button>
+                </div>
             )}
             {msg && <p className="driver-msg">{msg}</p>}
             {err && <p className="form-inline-error">{err}</p>}
@@ -1097,7 +1129,7 @@ const AdminOrderDetail = () => {
                     <Row label="Photos">{order.photosCount}</Row>
                     <Row label="Payment">{payment}</Row>
                     {order.createdBy && <Row label="Created by">{order.createdBy} (dispatch)</Row>}
-                    {order.status === 'pending_payment' && order.createdBy && (
+                    {order.status === 'pending_payment' && (order.createdBy || order.paymentLink) && (
                         <PaymentLinkBox order={order} onUpdated={(o) => applyOrder(o, { keepNotes: true })} />
                     )}
                 </div>

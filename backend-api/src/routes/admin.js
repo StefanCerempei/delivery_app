@@ -1014,6 +1014,56 @@ router.post('/orders/:code/quote', async (req, res) => {
 });
 
 /**
+ * POST /admin/orders/:code/make-standard { vehicle } — cererea a fost marcată „Special” din greșeală (ex. un obiect
+ * scris greșit). Devine comandă normală: prețul standard al vehiculului ales (rezervare + serviciu + transport,
+ * manoperă pe minut după job) și clientul primește pe email linkul de plată pentru depozit.
+ */
+router.post('/orders/:code/make-standard', async (req, res) => {
+    const vehicle = req.body?.vehicle;
+    if (!(vehicle in VEHICLES)) return res.status(400).json({ error: 'Pick a vehicle.' });
+    const [[row]] = await pool.query('SELECT * FROM orders WHERE code = ?', [req.params.code]);
+    if (!row) return res.status(404).json({ error: 'Order not found.' });
+    if (!Number(row.special_request)) return res.status(409).json({ error: 'This order is already a standard order.' });
+    if (row.paid_at || !['pending_payment', 'confirmed'].includes(row.status)) {
+        return res.status(409).json({ error: 'This request is already paid or in progress, so it can’t be changed.' });
+    }
+    const trip = await getTrip(
+        { lat: Number(row.pickup_lat), lng: Number(row.pickup_lng) },
+        { lat: Number(row.dropoff_lat), lng: Number(row.dropoff_lng) }
+    );
+    const price = priceFor(vehicle, trip);
+    if (row.checkout_session_id && stripe) await stripe.checkout.sessions.expire(row.checkout_session_id).catch(() => {});
+    await pool.query(
+        `UPDATE orders SET special_request = 0, special_items = NULL, special_quote_cents = NULL, special_quoted_at = NULL, special_payment = NULL,
+                status = 'pending_payment', vehicle = ?, distance_miles = ?, duration_mins = ?, outbound_mins = ?, return_mins = ?,
+                base_fare_cents = ?, distance_cost_cents = ?, time_cost_cents = ?, total_cents = ?, labor_cents_per_min = ?, pricing_version = 2,
+                checkout_session_id = NULL, payment_link_url = NULL, payment_link_expires_at = NULL
+          WHERE id = ?`,
+        [
+            vehicle, trip.distanceMiles, trip.durationMins, trip.outboundMins, trip.returnMins,
+            price.serviceFeeCents, price.transportationCents, price.reservationFeeCents, price.totalCents, price.laborCentsPerMin,
+            row.id
+        ]
+    );
+    await logChanges(
+        row.id,
+        [
+            { field: 'special_request', oldValue: row.special_items ? String(row.special_items).replace(/\|/g, ', ') : 'Special', newValue: 'Standard order' },
+            ...(row.vehicle !== vehicle ? [{ field: 'vehicle', oldValue: row.vehicle, newValue: vehicle }] : []),
+            { field: 'total_cents', oldValue: row.total_cents, newValue: price.totalCents },
+            ...(row.status !== 'pending_payment' ? [{ field: 'status', oldValue: row.status, newValue: 'pending_payment' }] : [])
+        ],
+        { actor: req.user, reason: 'Not a special item move — changed to a standard order' }
+    );
+    if (!stripe) return res.json({ order: await loadOrder(req.params.code), paymentLink: null, emailed: false });
+    const link = await createPaymentLink(row.id, { base: `${req.protocol}://${req.get('host')}` });
+    if (link.error) return res.status(link.status).json({ error: link.error, order: await loadOrder(req.params.code) });
+    const order = await loadOrder(req.params.code);
+    const sent = req.body?.email === false ? null : await waitForMail(notifyPaymentLink(order, link.url, link.expiresAt));
+    res.json({ order, paymentLink: link, emailed: sent !== null && sent !== false });
+});
+
+/**
  * POST /admin/orders/:code/special-paid — prețul fix al unei cereri speciale a fost încasat (cash / cec / altfel).
  * { method: 'cash' | 'check' | 'offline' }. Dacă jobul e terminat, pleacă chitanța finală.
  */

@@ -1296,3 +1296,6 @@ a.crm-ghost-btn { display: inline-flex; align-items: center; text-decoration: no
     .record-nav-links { width: 100%; }
     .record-nav-link { flex: 1 1 auto; justify-content: center; padding: 0 10px; }
 }
+/* Cerere marcată „Special” din greșeală → comandă normală */
+.special-standard { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 16px; padding-top: 14px; border-top: 1px dashed rgba(255, 255, 255, 0.12); }
+.special-standard .record-sub { margin: 0; }

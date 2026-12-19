@@ -115,6 +115,7 @@ export const api = {
     adminCustomers: (q = '') => request(`/admin/customers?q=${encodeURIComponent(q)}`),
     adminCreateOrder: (payload) => request('/admin/orders', { method: 'POST', body: payload }),
     adminQuote: (code, body) => request(`/admin/orders/${encodeURIComponent(code)}/quote`, { method: 'POST', body }),
+    adminMakeStandard: (code, body) => request(`/admin/orders/${encodeURIComponent(code)}/make-standard`, { method: 'POST', body }),
     adminSpecialPaid: (code, method) => request(`/admin/orders/${encodeURIComponent(code)}/special-paid`, { method: 'POST', body: { method } }),
     adminPaymentLink: (code) => request(`/admin/orders/${encodeURIComponent(code)}/payment-link`, { method: 'POST', body: {} }),
     paymentLinkComplete: (sessionId) => request(`/payment-link/complete?session_id=${encodeURIComponent(sessionId)}`),
