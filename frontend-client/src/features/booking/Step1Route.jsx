@@ -13,6 +13,16 @@ import Button from '../../components/Button';
 import MissingList from '../../components/MissingList';
 import { needsAccess } from '../../components/LocationDetails';
 
+/** Aceeași clădire: aceeași adresă scrisă (fără diferențe de majuscule / semne) sau pinuri la mai puțin de ~25 m. */
+const normAddr = (a) => String(a || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+export function sameAddress(a, b) {
+    if (!a?.lat || !b?.lat) return false;
+    if (normAddr(a.address) && normAddr(a.address) === normAddr(b.address)) return true;
+    const dLat = (a.lat - b.lat) * 111000;
+    const dLng = (a.lng - b.lng) * 111000 * Math.cos((a.lat * Math.PI) / 180);
+    return Math.hypot(dLat, dLng) < 25;
+}
+
 const Step1Route = () => {
     const { bookingData, updateBookingData, nextStep, pinMode, setPinMode } = useBooking();
     // O adresă folosită „cum a fost scrisă” trebuie marcată pe hartă înainte de a continua
@@ -135,7 +145,16 @@ const Step1Route = () => {
               ...missingFor('Pickup', bookingData.pickup, bookingData.pickupDetails),
               ...missingFor('Destination', bookingData.dropoff, bookingData.dropoffDetails)
           ];
+    // Clientul n-a observat butonul și a pus aceeași adresă la pickup și dropoff → întrebăm dacă e „Same-building moving labor”
+    const [notSameKey, setNotSameKey] = useState('');
+    const pairKey = `${bookingData.pickup?.address || ''}|${bookingData.dropoff?.address || ''}`;
+    const askSame = !same && sameAddress(bookingData.pickup, bookingData.dropoff) && notSameKey !== pairKey;
+
     const handleContinue = () => {
+        if (askSame) {
+            document.querySelector('.same-ask')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return;
+        }
         if (isReady) return nextStep();
         setTried(true);
     };
@@ -281,6 +300,23 @@ const Step1Route = () => {
             </div>
             )}
 
+            {askSame && (
+                <div className="special-banner same-ask" role="alertdialog" aria-labelledby="same-ask-q">
+                    <p className="typo-q" id="same-ask-q">
+                        Pickup and drop-off are the same address. Is this a <strong>same-building moving labor</strong> (moving to another
+                        unit or floor in the same building)?
+                    </p>
+                    <div className="typo-actions">
+                        <button type="button" className="item-detect-add typo-yes" onClick={() => setSame(true)}>
+                            Yes, same building
+                        </button>
+                        <button type="button" className="typo-no" onClick={() => setNotSameKey(pairKey)}>
+                            No
+                        </button>
+                    </div>
+                </div>
+            )}
+
             {!same && addressesReady && bookingData.routeInfo && (
                 <div className="trip-metrics-card">
                     <div className="metric-item">
@@ -302,6 +338,8 @@ const Step1Route = () => {
                 <Button onClick={handleContinue} disabled={anyOutside}>
                     {anyOutside
                         ? 'Address outside our service area'
+                        : askSame
+                        ? 'Answer the question above ↑'
                         : needsPin(bookingData.pickup) || needsPin(bookingData.dropoff)
                         ? 'Mark the address on the map'
                         : !bookingData.pickup?.lat
