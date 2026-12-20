@@ -337,6 +337,83 @@ button.move-type:hover {
 .move-type-x:hover {
     background: rgba(255, 255, 255, 0.16);
 }
+/* Întrebarea „Same building?” când pickup = dropoff */
+.same-ask {
+    margin: 14px 0 4px;
+    padding: 18px;
+    background:
+        linear-gradient(135deg, var(--accent-soft), transparent 70%),
+        var(--surface);
+    border: 1px solid var(--accent);
+    border-radius: var(--r-lg);
+    box-shadow: 0 14px 32px -20px rgba(255, 63, 52, 0.7);
+    animation: same-ask-in 0.25s ease-out;
+}
+@keyframes same-ask-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+}
+.same-ask-head {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+}
+.same-ask-icon {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+.same-ask-title {
+    margin: 0 0 4px;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text);
+}
+.same-ask-text {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.45;
+}
+.same-ask-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-top: 16px;
+}
+.same-ask-yes,
+.same-ask-no {
+    min-height: 46px;
+    padding: 10px 14px;
+    border-radius: 12px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: filter 0.15s, border-color 0.15s, color 0.15s;
+}
+.same-ask-yes {
+    border: 0;
+    background: var(--accent);
+    color: #fff;
+}
+.same-ask-yes:hover {
+    filter: brightness(1.08);
+}
+.same-ask-no {
+    border: 1px solid var(--line-strong);
+    background: transparent;
+    color: var(--muted);
+}
+.same-ask-no:hover {
+    border-color: var(--text);
+    color: var(--text);
+}
 .move-type-note {
     margin: 0 0 12px;
     color: var(--muted);

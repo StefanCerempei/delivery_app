@@ -301,17 +301,29 @@ const Step1Route = () => {
             )}
 
             {askSame && (
-                <div className="special-banner same-ask" role="alertdialog" aria-labelledby="same-ask-q">
-                    <p className="typo-q" id="same-ask-q">
-                        Pickup and drop-off are the same address. Is this a <strong>same-building moving labor</strong> (moving to another
-                        unit or floor in the same building)?
-                    </p>
-                    <div className="typo-actions">
-                        <button type="button" className="item-detect-add typo-yes" onClick={() => setSame(true)}>
-                            Yes, same building
+                <div className="same-ask" role="alertdialog" aria-labelledby="same-ask-title" aria-describedby="same-ask-text">
+                    <div className="same-ask-head">
+                        <span className="same-ask-icon" aria-hidden="true">
+                            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                                <path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16" />
+                                <path d="M15 9h4a1 1 0 0 1 1 1v11" />
+                                <path d="M3 21h18" />
+                                <path d="M8 8h3M8 12h3M8 16h3" />
+                            </svg>
+                        </span>
+                        <div>
+                            <p className="same-ask-title" id="same-ask-title">Same building?</p>
+                            <p className="same-ask-text" id="same-ask-text">
+                                Pickup and drop-off are the same address. Are you moving to another unit or floor in this building?
+                            </p>
+                        </div>
+                    </div>
+                    <div className="same-ask-actions">
+                        <button type="button" className="same-ask-yes" onClick={() => setSame(true)}>
+                            Yes, same-building moving labor
                         </button>
-                        <button type="button" className="typo-no" onClick={() => setNotSameKey(pairKey)}>
-                            No
+                        <button type="button" className="same-ask-no" onClick={() => setNotSameKey(pairKey)}>
+                            No, keep both addresses
                         </button>
                     </div>
                 </div>
