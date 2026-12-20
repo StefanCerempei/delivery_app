@@ -289,33 +289,53 @@
 }
 
 /* ================= PASUL 1: RUTĂ ================= */
-/* Tipul mutării: două adrese / aceeași clădire */
+/* „Same-building moving labor”: un buton; ales → evidențiat, cu × pentru anulare */
 .move-type {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 48px;
     margin-bottom: 12px;
-    padding: 4px;
+    padding: 8px 14px;
     background: var(--surface);
     border: 1px solid var(--line-strong);
     border-radius: var(--r-lg);
-}
-.move-type-btn {
-    min-height: 44px;
-    padding: 8px 10px;
-    border: 0;
-    border-radius: calc(var(--r-lg) - 4px);
-    background: none;
     color: var(--muted);
     font: inherit;
     font-weight: 600;
-    font-size: 14px;
+    font-size: 15px;
     cursor: pointer;
 }
-.move-type-btn.active {
-    background: var(--accent-soft);
+button.move-type:hover {
+    border-color: var(--accent);
     color: var(--text);
-    box-shadow: inset 0 0 0 1px var(--accent);
+}
+.move-type.active {
+    position: relative;
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--text);
+    cursor: default;
+}
+.move-type-x {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 34px;
+    height: 34px;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--text);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+}
+.move-type-x:hover {
+    background: rgba(255, 255, 255, 0.16);
 }
 .move-type-note {
     margin: 0 0 12px;

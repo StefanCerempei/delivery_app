@@ -276,7 +276,7 @@ const Step5Pay = () => {
                 <div className="recap-top-row">
                     <div>
                         <span className="recap-vehicle">
-                            {special ? 'Special item move' : same ? 'Same-building move' : selectedVehicle?.name || 'RELOQ'}
+                            {special ? 'Special item move' : same ? 'Same-building moving labor' : selectedVehicle?.name || 'RELOQ'}
                         </span>
                         <span className="recap-sub">
                             {special ? `${special.items.join(', ')} • ${scheduleText}` : same ? `Van – Team (2 movers) • ${scheduleText}` : scheduleText}

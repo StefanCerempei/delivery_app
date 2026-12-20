@@ -162,18 +162,21 @@ const Step1Route = () => {
                 <GoogleRating extra="Licensed & insured" />
             </div>
 
-            <div className="move-type" role="group" aria-label="Type of move">
-                <button type="button" className={`move-type-btn ${!same ? 'active' : ''}`} aria-pressed={!same} onClick={() => setSame(false)}>
-                    🚚 Two addresses
+            {same ? (
+                <div className="move-type active">
+                    <span className="move-type-label">Same-building moving labor</span>
+                    <button type="button" className="move-type-x" onClick={() => setSame(false)} aria-label="Cancel same-building moving labor">
+                        ×
+                    </button>
+                </div>
+            ) : (
+                <button type="button" className="move-type" onClick={() => setSame(true)}>
+                    <span className="move-type-label">Same-building moving labor</span>
                 </button>
-                <button type="button" className={`move-type-btn ${same ? 'active' : ''}`} aria-pressed={same} onClick={() => setSame(true)}>
-                    🏢 Same-building move
-                </button>
-            </div>
+            )}
             {same && (
                 <p className="move-type-note">
-                    Moving within the same building (e.g. to another unit or floor)? Enter the building address once — we send a Van – Team
-                    crew (2 movers). You pay the trip to your building at booking; labor is billed after the job.
+                    We send a Van – Team crew (2 movers). You pay the trip to your building at booking; labor is billed after the job.
                 </p>
             )}
 

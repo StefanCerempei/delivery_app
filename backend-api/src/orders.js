@@ -179,7 +179,7 @@ export function toOrderDto(row, { includeCustomer = false, includeDriver = false
         routeInfo: { distanceMiles: Number(row.distance_miles), durationMins: row.duration_mins },
         vehicle: {
             id: row.vehicle,
-            name: Number(row.same_building) ? `Same-building move · ${vehicle?.name || row.vehicle}` : vehicle?.name || row.vehicle,
+            name: Number(row.same_building) ? `Same-building moving labor · ${vehicle?.name || row.vehicle}` : vehicle?.name || row.vehicle,
             crewLabel: vehicle?.crewLabel || ''
         },
         sameBuilding: Boolean(Number(row.same_building)),
