@@ -196,18 +196,29 @@ const Step1Route = () => {
                 <GoogleRating extra="Licensed & insured" />
             </div>
 
-            {same ? (
-                <div className="move-type active">
-                    <span className="move-type-label">Same-building moving labor</span>
+            {/* „Same-building moving labor”: un singur buton (bifat → evidențiat, cu × pentru anulare) */}
+            <div className={`move-type ${same ? 'active' : ''}`}>
+                <button type="button" className="move-type-main" onClick={() => setSame(true)} aria-pressed={same} disabled={same}>
+                    <span className="move-type-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                            <path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16" />
+                            <path d="M15 9h4a1 1 0 0 1 1 1v11" />
+                            <path d="M3 21h18" />
+                            <path d="M8 8h3M8 12h3M8 16h3" />
+                        </svg>
+                    </span>
+                    <span className="move-type-text">
+                        <span className="move-type-label">Same-building moving labor</span>
+                        <span className="move-type-sub">{same ? 'Selected — one address, Van – Team crew' : 'Moving to another unit or floor in the same building?'}</span>
+                    </span>
+                    {!same && <span className="move-type-cta">Select</span>}
+                </button>
+                {same && (
                     <button type="button" className="move-type-x" onClick={() => setSame(false)} aria-label="Cancel same-building moving labor">
                         ×
                     </button>
-                </div>
-            ) : (
-                <button type="button" className="move-type" onClick={() => setSame(true)}>
-                    <span className="move-type-label">Same-building moving labor</span>
-                </button>
-            )}
+                )}
+            </div>
             {same && (
                 <p className="move-type-note">
                     We send a Van – Team crew (2 movers). You pay the trip to your building at booking; labor is billed after the job.

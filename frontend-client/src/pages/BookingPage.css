@@ -291,51 +291,95 @@
 /* ================= PASUL 1: RUTĂ ================= */
 /* „Same-building moving labor”: un buton; ales → evidențiat, cu × pentru anulare */
 .move-type {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    width: 100%;
-    min-height: 48px;
+    position: relative;
     margin-bottom: 12px;
-    padding: 8px 14px;
-    background: var(--surface);
-    border: 1px solid var(--line-strong);
+    border: 1.5px dashed var(--accent);
     border-radius: var(--r-lg);
-    color: var(--muted);
-    font: inherit;
-    font-weight: 600;
-    font-size: 15px;
-    cursor: pointer;
+    background: linear-gradient(135deg, var(--accent-soft), transparent 75%), var(--surface);
+    transition: box-shadow 0.2s, border-color 0.2s;
 }
-button.move-type:hover {
-    border-color: var(--accent);
-    color: var(--text);
+.move-type:hover {
+    box-shadow: 0 10px 26px -18px rgba(255, 63, 52, 0.9);
 }
 .move-type.active {
-    position: relative;
-    background: var(--accent-soft);
-    border-color: var(--accent);
-    color: var(--text);
+    border-style: solid;
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.move-type-main {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 64px;
+    padding: 12px 14px;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+.move-type.active .move-type-main {
+    padding-right: 56px;
     cursor: default;
+}
+.move-type-icon {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: var(--accent-soft);
+    color: var(--accent);
+}
+.move-type.active .move-type-icon {
+    background: var(--accent);
+    color: #fff;
+}
+.move-type-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+}
+.move-type-label {
+    font-weight: 700;
+    font-size: 15.5px;
+    color: var(--text);
+}
+.move-type-sub {
+    font-size: 13px;
+    line-height: 1.35;
+    color: var(--muted);
+}
+.move-type-cta {
+    flex-shrink: 0;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-weight: 700;
+    font-size: 13px;
 }
 .move-type-x {
     position: absolute;
-    right: 8px;
+    right: 12px;
     top: 50%;
     transform: translateY(-50%);
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
     border: 0;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.1);
     color: var(--text);
     font-size: 20px;
     line-height: 1;
     cursor: pointer;
 }
 .move-type-x:hover {
-    background: rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.18);
 }
 /* Întrebarea „Same building?” când pickup = dropoff */
 .same-ask {
