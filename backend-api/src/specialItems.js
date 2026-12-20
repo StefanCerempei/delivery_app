@@ -532,7 +532,7 @@ const displayName = (name) =>
 function compile(config) {
     return {
         entries: config.items
-            .flatMap((c) => c.items.map((name) => ({ name: displayName(name), category: c.category, words: entryWords(name) })))
+            .flatMap((c) => c.items.map((name) => ({ name: displayName(name), category: c.category, words: entryWords(name), big: needsBig(name) })))
             .filter((e) => e.words.length),
         keywords: config.keywords.map((k) => ({ name: k.replace(/^./, (c) => c.toUpperCase()), words: tokens(k) })).filter((k) => k.words.length),
         exclude: config.exclude.map((e) => tokens(e)).filter((t) => t.length)
@@ -619,6 +619,10 @@ function heavyByWeight(text) {
     return false;
 }
 
+// „Oversized Bedroom Dresser”: cuvântul „oversized” (sau un sinonim) trebuie să apară — „bedroom dresser” e un dulap obișnuit
+const BIG_WORDS = new Set(['oversized', 'large', 'big', 'oversize', 'huge', 'giant', 'massive', 'enormous', 'xl', 'xxl']);
+const needsBig = (name) => /\boversized?\b/i.test(name);
+
 const windowHas = (seg, words) => {
     const span = words.length + 3;
     for (let i = 0; i < seg.length; i++) {
@@ -672,7 +676,7 @@ function exactFind(text, { entries, keywords, exclude }, ignore) {
         if (isRegularItem(seg)) continue;
         const masked = mask(seg, exclude);
         for (const e of entries) {
-            if (windowHas(seg, e.words)) {
+            if (windowHas(seg, e.words) && (!e.big || seg.some((w) => BIG_WORDS.has(w)))) {
                 fullMatches.push(e);
                 add(e.name);
             }
