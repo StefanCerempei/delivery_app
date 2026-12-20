@@ -177,7 +177,12 @@ export function toOrderDto(row, { includeCustomer = false, includeDriver = false
         pickup: { address: row.pickup_address, lat: Number(row.pickup_lat), lng: Number(row.pickup_lng), details: parseDetails(row.pickup_details) },
         dropoff: { address: row.dropoff_address, lat: Number(row.dropoff_lat), lng: Number(row.dropoff_lng), details: parseDetails(row.dropoff_details) },
         routeInfo: { distanceMiles: Number(row.distance_miles), durationMins: row.duration_mins },
-        vehicle: { id: row.vehicle, name: vehicle?.name || row.vehicle, crewLabel: vehicle?.crewLabel || '' },
+        vehicle: {
+            id: row.vehicle,
+            name: Number(row.same_building) ? `Same-building move · ${vehicle?.name || row.vehicle}` : vehicle?.name || row.vehicle,
+            crewLabel: vehicle?.crewLabel || ''
+        },
+        sameBuilding: Boolean(Number(row.same_building)),
         schedule: { type: row.schedule_type, scheduledFor: row.scheduled_for, label: row.schedule_label },
         scheduleText: row.schedule_label,
         itemsDescription: row.items_description,

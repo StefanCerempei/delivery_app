@@ -103,6 +103,7 @@ export const createOrderSchema = z.object({
     pickupDetails: locationDetailsSchema.optional(),
     dropoffDetails: locationDetailsSchema.optional(),
     // Lipsește la cererile „Special Item Moving” (vehiculul îl alege dispecerul după apel)
+    sameBuilding: z.boolean().optional(),
     vehicle: z.enum(Object.keys(VEHICLES)).optional(),
     // Cerere pentru obiecte speciale: fără plată acum; heavy = clientul a bifat „un obiect de peste 200 lbs”
     special: z

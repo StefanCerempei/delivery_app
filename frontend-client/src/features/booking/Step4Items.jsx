@@ -223,12 +223,13 @@ const Step4Items = () => {
             itemsNotes: notes.trim(),
             teamNotes: teamNotes.trim(),
             itemsDescription: description,
-            vehicle: null,
+            // Aceeași clădire: echipa e fixă (Van – Team); prețul se calculează la plată
+            vehicle: bookingData.sameBuilding && !found.length ? 'van_team' : null,
             priceEstimate: null,
             special: found.length > 0 ? { items: found, heavy, noPhotos: noPhotos && photos.length === 0 } : null,
             specialIgnore: dismissed
         });
-        nextStep({ skipVehicle: found.length > 0 });
+        nextStep({ skipVehicle: found.length > 0 || Boolean(bookingData.sameBuilding) });
     };
 
     return (

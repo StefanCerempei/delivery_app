@@ -83,6 +83,23 @@ const Step5Pay = () => {
             .catch(() => setPaymentsEnabled(false));
     }, []);
 
+    // „Same-building move”: fără pasul Vehicle — prețul Van – Team pentru adresa clădirii vine de la server aici
+    const same = Boolean(bookingData.sameBuilding) && !special;
+    const [sameError, setSameError] = useState('');
+    useEffect(() => {
+        if (!same || bookingData.priceEstimate || !bookingData.pickup?.lat) return;
+        let cancelled = false;
+        setSameError('');
+        api.estimate(toLocation(bookingData.pickup), toLocation(bookingData.pickup))
+            .then(({ estimates, routeInfo }) => {
+                if (!cancelled) updateBookingData({ vehicle: 'van_team', priceEstimate: estimates?.van_team || null, routeInfo });
+            })
+            .catch((err) => !cancelled && setSameError(err.message || "We couldn't calculate the price. Please try again."));
+        return () => {
+            cancelled = true;
+        };
+    }, [same, bookingData.priceEstimate, bookingData.pickup, updateBookingData]);
+
     const selectedVehicle = VEHICLES.find((v) => v.id === bookingData.vehicle);
     const baseTotal = bookingData.priceEstimate?.total ?? null;
     // Același calcul ca pe server: reducerea rotunjită la cent
@@ -166,7 +183,8 @@ const Step5Pay = () => {
         try {
             const res = await api.createOrder({
                 pickup: toLocation(bookingData.pickup),
-                dropoff: toLocation(bookingData.dropoff),
+                dropoff: toLocation(same ? bookingData.pickup : bookingData.dropoff),
+                ...(bookingData.sameBuilding ? { sameBuilding: true } : {}),
                 pickupDetails: cleanDetails(bookingData.pickupDetails),
                 dropoffDetails: cleanDetails(bookingData.dropoffDetails),
                 ...(special
@@ -257,8 +275,13 @@ const Step5Pay = () => {
             <div className="checkout-recap-card">
                 <div className="recap-top-row">
                     <div>
-                        <span className="recap-vehicle">{special ? 'Special item move' : selectedVehicle?.name || 'RELOQ'}</span>
-                        <span className="recap-sub">{special ? `${special.items.join(', ')} • ${scheduleText}` : scheduleText}</span>
+                        <span className="recap-vehicle">
+                            {special ? 'Special item move' : same ? 'Same-building move' : selectedVehicle?.name || 'RELOQ'}
+                        </span>
+                        <span className="recap-sub">
+                            {special ? `${special.items.join(', ')} • ${scheduleText}` : same ? `Van – Team (2 movers) • ${scheduleText}` : scheduleText}
+                        </span>
+                        {sameError && <span className="recap-sub field-error">{sameError}</span>}
                     </div>
                     {special ? (
                         <span className="recap-price recap-price-special">
@@ -276,7 +299,7 @@ const Step5Pay = () => {
                     <div className="recap-addr-line">
                         <span className="mini-dot blue" />
                         <span className="recap-addr-text">
-                            <small className="recap-addr-label">Pickup</small>
+                            <small className="recap-addr-label">{bookingData.sameBuilding ? 'Building · moving from' : 'Pickup'}</small>
                             <strong className="recap-addr-main">{bookingData.pickup?.address}</strong>
                             {describeDetails(bookingData.pickupDetails) && <small className="recap-addr-details">{describeDetails(bookingData.pickupDetails)}</small>}
                         </span>
@@ -284,8 +307,8 @@ const Step5Pay = () => {
                     <div className="recap-addr-line">
                         <span className="mini-dot green" />
                         <span className="recap-addr-text">
-                            <small className="recap-addr-label">Destination</small>
-                            <strong className="recap-addr-main">{bookingData.dropoff?.address}</strong>
+                            <small className="recap-addr-label">{bookingData.sameBuilding ? 'Same building · moving to' : 'Destination'}</small>
+                            <strong className="recap-addr-main">{bookingData.sameBuilding ? 'Same address' : bookingData.dropoff?.address}</strong>
                             {describeDetails(bookingData.dropoffDetails) && <small className="recap-addr-details">{describeDetails(bookingData.dropoffDetails)}</small>}
                         </span>
                     </div>

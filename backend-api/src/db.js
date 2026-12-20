@@ -111,6 +111,8 @@ export async function migrate() {
     // „Special Item Moving”: cerere fără plată → dispecerul sună, pune un preț fix și trimite linkul de plată
     await addColumnIfMissing('orders', 'special_request', 'TINYINT(1) NOT NULL DEFAULT 0 AFTER lead_dismissed_at');
     await addColumnIfMissing('orders', 'special_items', 'VARCHAR(1000) NULL AFTER special_request');
+    // Mutare în aceeași clădire (o singură adresă, echipa Van – Team)
+    await addColumnIfMissing('orders', 'same_building', 'TINYINT(1) NOT NULL DEFAULT 0 AFTER special_items');
     await addColumnIfMissing('orders', 'special_quote_cents', 'INT NULL AFTER special_items');
     await addColumnIfMissing('orders', 'special_quoted_at', 'DATETIME NULL AFTER special_quote_cents');
     await addColumnIfMissing('orders', 'special_no_photos', 'TINYINT(1) NOT NULL DEFAULT 0 AFTER special_quoted_at');

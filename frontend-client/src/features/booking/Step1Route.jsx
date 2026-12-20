@@ -19,6 +19,7 @@ const Step1Route = () => {
     const needsPin = (loc) => Boolean(loc?.needsPin && !loc?.pinned);
     // Doar în zona deservită (Massachusetts, de la Worcester spre est); serverul verifică și el
     const outside = (loc) => Boolean(loc?.lat && !needsPin(loc) && !inServiceArea(loc.lat, loc.lng));
+    const same = Boolean(bookingData.sameBuilding);
     const anyOutside = outside(bookingData.pickup) || outside(bookingData.dropoff);
     const addressesReady =
         Boolean(bookingData.pickup?.lat && bookingData.dropoff?.lat) &&
@@ -32,6 +33,27 @@ const Step1Route = () => {
         setPinMode(null);
     };
 
+    // „Same-building move”: o singură adresă, echipa Van – Team (taxa de deplasare + manopera ei)
+    const setSame = (on) => {
+        if (on === same) return;
+        setPinMode(null);
+        updateBookingData((prev) => ({
+            sameBuilding: on,
+            vehicle: on ? 'van_team' : null,
+            priceEstimate: null,
+            routeInfo: null,
+            dropoff: on ? prev.pickup : null
+        }));
+    };
+    // Pinul mutat pe hartă la pickup se aplică și destinației
+    React.useEffect(() => {
+        const p = bookingData.pickup;
+        const d = bookingData.dropoff;
+        if (same && p && (p.lat !== d?.lat || p.lng !== d?.lng || p.address !== d?.address || p.pinned !== d?.pinned || p.needsPin !== d?.needsPin)) {
+            updateBookingData({ dropoff: p });
+        }
+    }, [same, bookingData.pickup, bookingData.dropoff, updateBookingData]);
+
     const startPin = (kind) => {
         if (pinMode && pinMode !== kind) confirmPin(updateBookingData, pinMode, bookingData[pinMode]);
         setPinMode(kind);
@@ -40,7 +62,8 @@ const Step1Route = () => {
     };
 
     const selectAddress = (kind, loc) => {
-        updateBookingData({ [kind]: loc });
+        // Aceeași clădire: destinația e chiar adresa de pickup
+        updateBookingData(same && kind === 'pickup' ? { pickup: loc, dropoff: loc } : { [kind]: loc });
         if (loc?.needsPin) startPin(kind);
         else if (pinMode === kind) setPinMode(null);
     };
@@ -99,10 +122,19 @@ const Step1Route = () => {
         else if (needsAccess(d.floor) && !d.elevator) out.push(`${label}: elevator or walk-up stairs`);
         return out;
     };
-    const missing = [
-        ...missingFor('Pickup', bookingData.pickup, bookingData.pickupDetails),
-        ...missingFor('Destination', bookingData.dropoff, bookingData.dropoffDetails)
-    ];
+    const missing = same
+        ? !bookingData.pickup?.lat && !bookingData.pickup?.needsPin
+            ? ['Building address']
+            : needsPin(bookingData.pickup)
+              ? ['Building: mark the exact spot on the map']
+              : [
+                    ...missingFor('Moving from', bookingData.pickup, bookingData.pickupDetails),
+                    ...missingFor('Moving to', bookingData.pickup, bookingData.dropoffDetails)
+                ]
+        : [
+              ...missingFor('Pickup', bookingData.pickup, bookingData.pickupDetails),
+              ...missingFor('Destination', bookingData.dropoff, bookingData.dropoffDetails)
+          ];
     const handleContinue = () => {
         if (isReady) return nextStep();
         setTried(true);
@@ -122,12 +154,68 @@ const Step1Route = () => {
             <div className="step-heading">
                 <h1>Where are we moving?</h1>
                 <p className="subtitle">
-                    Enter your pickup and dropoff addresses for an instant route estimate. We serve Massachusetts from Worcester
-                    east, including Cape Cod and the Islands.
+                    {same
+                        ? 'Moving to another unit or floor in the same building? Enter the building address once.'
+                        : 'Enter your pickup and dropoff addresses for an instant route estimate.'}{' '}
+                    We serve Massachusetts from Worcester east, including Cape Cod and the Islands.
                 </p>
                 <GoogleRating extra="Licensed & insured" />
             </div>
 
+            <div className="move-type" role="group" aria-label="Type of move">
+                <button type="button" className={`move-type-btn ${!same ? 'active' : ''}`} aria-pressed={!same} onClick={() => setSame(false)}>
+                    🚚 Two addresses
+                </button>
+                <button type="button" className={`move-type-btn ${same ? 'active' : ''}`} aria-pressed={same} onClick={() => setSame(true)}>
+                    🏢 Same-building move
+                </button>
+            </div>
+            {same && (
+                <p className="move-type-note">
+                    Moving within the same building (e.g. to another unit or floor)? Enter the building address once — we send a Van – Team
+                    crew (2 movers). You pay the trip to your building at booking; labor is billed after the job.
+                </p>
+            )}
+
+            {same ? (
+                <div className="route-card route-card-single">
+                    <div className="route-inputs-stack">
+                        <div className="route-slot">
+                            <span className="slot-tag">BUILDING ADDRESS</span>
+                            <AddressInput
+                                name="building-address"
+                                label="Building address"
+                                placeholder="Building address..."
+                                value={bookingData.pickup}
+                                onSelect={(loc) => selectAddress('pickup', loc)}
+                            />
+                            <PinControl kind="pickup" />
+                        </div>
+                        {bookingData.pickup?.lat && (
+                            <>
+                                <div className="route-divider" />
+                                <div className="route-slot">
+                                    <span className="slot-tag">MOVING FROM</span>
+                                    <LocationDetails
+                                        prefix="pickup"
+                                        value={bookingData.pickupDetails}
+                                        onChange={(d) => updateBookingData({ pickupDetails: d })}
+                                    />
+                                </div>
+                                <div className="route-divider" />
+                                <div className="route-slot">
+                                    <span className="slot-tag">MOVING TO</span>
+                                    <LocationDetails
+                                        prefix="dropoff"
+                                        value={bookingData.dropoffDetails}
+                                        onChange={(d) => updateBookingData({ dropoffDetails: d })}
+                                    />
+                                </div>
+                            </>
+                        )}
+                    </div>
+                </div>
+            ) : (
             <div className="route-card">
                 <div className="route-timeline">
                     <span className="dot-pickup" />
@@ -188,8 +276,9 @@ const Step1Route = () => {
                     </button>
                 )}
             </div>
+            )}
 
-            {addressesReady && bookingData.routeInfo && (
+            {!same && addressesReady && bookingData.routeInfo && (
                 <div className="trip-metrics-card">
                     <div className="metric-item">
                         <span className="metric-label">Driving distance</span>
@@ -213,7 +302,7 @@ const Step1Route = () => {
                         : needsPin(bookingData.pickup) || needsPin(bookingData.dropoff)
                         ? 'Mark the address on the map'
                         : !bookingData.pickup?.lat
-                          ? 'Enter the pickup address above ↑'
+                          ? same ? 'Enter the building address above ↑' : 'Enter the pickup address above ↑'
                           : !bookingData.dropoff?.lat
                             ? 'Enter the drop-off address above ↑'
                             : addressesReady && !detailsReady

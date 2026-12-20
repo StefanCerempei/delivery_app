@@ -26,7 +26,8 @@ const EMPTY_BOOKING = {
     scheduledTime: null, // { dateStr, slotId, dateLabel, slotLabel } — doar programat, de mâine încolo
     itemsDescription: '',
     photos: [],
-    special: null // { items, heavy, noPhotos } — obiecte speciale: fără vehicul / plată, prețul îl dăm la telefon
+    special: null, // { items, heavy, noPhotos } — obiecte speciale: fără vehicul / plată, prețul îl dăm la telefon
+    sameBuilding: false // mutare în aceeași clădire: o singură adresă, echipa Van – Team (fără alegerea vehiculului)
 };
 
 // Rezervarea în curs se păstrează în tab-ul curent (sessionStorage), ca să nu se piardă
@@ -110,7 +111,8 @@ export const BookingProvider = ({ children }) => {
     }, []);
 
     // La cererile speciale pasul „Vehicle” (3) se sare: vehiculul îl alege dispecerul după apel
-    const skipVehicle = Boolean(bookingData.special);
+    // La fel la „Same-building move”: echipa e fixă (Van – Team)
+    const skipVehicle = Boolean(bookingData.special || bookingData.sameBuilding);
     // opts.skipVehicle: pasul Items știe deja rezultatul înainte ca starea să se actualizeze
     const nextStep = (opts) => {
         setPinMode(null);

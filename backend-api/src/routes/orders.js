@@ -25,6 +25,9 @@ import { completeCheckout } from '../paymentLinks.js';
 // Versiunea termenilor acceptați la rezervare; schimb-o când se modifică Terms of Service.
 export const TERMS_VERSION = '2026-12-04';
 
+/** „Same-building move”: vehiculul / echipa folosită (taxa de deplasare și manopera ca la Van – Team). */
+export const SAME_BUILDING_VEHICLE = 'van_team';
+
 /** Ambele adrese în zona deservită (Massachusetts, de la Worcester spre est)? Altfel răspunde 422. */
 export function outsideArea(data, res) {
     const bad = ['pickup', 'dropoff'].filter((k) => !inServiceArea(data[k].lat, data[k].lng));
@@ -188,6 +191,11 @@ router.post('/orders', requireVerifiedEmail, createLimiter, async (req, res) => 
         return res.status(400).json({ error: 'Bookings are available from tomorrow onward. Please pick another date.' });
     }
 
+    // Mutare în aceeași clădire: o singură adresă (destinația = pickup), fără alegerea vehiculului —
+    // echipa Van – Team, cu taxa de deplasare (garaj → clădire → garaj) și manopera ei
+    const sameBuilding = data.sameBuilding === true;
+    if (sameBuilding) data.dropoff = { ...data.pickup };
+
     if (outsideArea(data, res)) return;
     const route = await getTrip(data.pickup, data.dropoff);
     if (route.distanceMiles > MAX_DISTANCE_MILES) {
@@ -205,6 +213,7 @@ router.post('/orders', requireVerifiedEmail, createLimiter, async (req, res) => 
         });
     }
     const special = Boolean(data.special);
+    if (sameBuilding && !special) data.vehicle = SAME_BUILDING_VEHICLE;
     if (!special && !data.vehicle) return res.status(400).json({ error: 'Please choose a vehicle.' });
     const vehicleId = data.vehicle || 'large_truck'; // cererea specială: 3 oameni, dispecerul confirmă la telefon
     const price = special
@@ -242,6 +251,7 @@ router.post('/orders', requireVerifiedEmail, createLimiter, async (req, res) => 
             price, totalCents, currency: config.currency, discount,
             termsVersion: TERMS_VERSION
         });
+        if (sameBuilding) await conn.query('UPDATE orders SET same_building = 1 WHERE id = ?', [id]);
         if (special) {
             await conn.query('UPDATE orders SET special_request = 1, special_items = ?, special_no_photos = ? WHERE id = ?', [
                 (detected.items.length ? detected.items : ['Special item']).join('|').slice(0, 1000),
