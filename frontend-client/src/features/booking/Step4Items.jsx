@@ -236,7 +236,10 @@ const Step4Items = () => {
         <div className="step-container">
             <div className="step-heading">
                 <h1>What are we moving?</h1>
-                <p className="subtitle">Tap your items — we'll recommend the right vehicle.<span className="swipe-hint"> Swipe sideways for more.</span></p>
+                <p className="subtitle">
+                    {bookingData.sameBuilding ? 'Tap the items we’re moving within your building.' : 'Tap your items — we\'ll recommend the right vehicle.'}
+                    <span className="swipe-hint"> Swipe sideways for more.</span>
+                </p>
             </div>
 
             <div className="item-grid">
@@ -356,7 +359,9 @@ const Step4Items = () => {
                         ? 'Add at least one item'
                         : isSpecial
                           ? 'Continue →'
-                          : 'See recommended vehicle →'}
+                          : bookingData.sameBuilding
+                            ? 'Choose a time →'
+                            : 'See recommended vehicle →'}
                 </Button>
             </div>
             <div className="step-notes">
