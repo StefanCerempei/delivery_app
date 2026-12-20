@@ -23,6 +23,20 @@ export function sameAddress(a, b) {
     return Math.hypot(dLat, dLng) < 25;
 }
 
+/**
+ * Aceeași clădire: liftul și notele de acces se cer o singură dată (la „Moving from”) și se copiază la „Moving to”.
+ * Dacă „Moving from” n-are întrebarea de lift (storage / parter), „Moving to” o păstrează pe a lui.
+ */
+function buildingInfo(to, from) {
+    const t = { unit: '', floor: '', elevator: null, notes: '', ...to };
+    const f = from || {};
+    return {
+        ...t,
+        notes: f.notes || '',
+        elevator: needsAccess(t.floor) ? (needsAccess(f.floor) ? f.elevator || null : t.elevator) : null
+    };
+}
+
 const Step1Route = () => {
     const { bookingData, updateBookingData, nextStep, pinMode, setPinMode } = useBooking();
     // O adresă folosită „cum a fost scrisă” trebuie marcată pe hartă înainte de a continua
@@ -52,7 +66,8 @@ const Step1Route = () => {
             vehicle: on ? 'van_team' : null,
             priceEstimate: null,
             routeInfo: null,
-            dropoff: on ? prev.pickup : null
+            dropoff: on ? prev.pickup : null,
+            ...(on ? { dropoffDetails: buildingInfo(prev.dropoffDetails, prev.pickupDetails) } : {})
         }));
     };
     // Pinul mutat pe hartă la pickup se aplică și destinației
@@ -221,7 +236,9 @@ const Step1Route = () => {
                                     <LocationDetails
                                         prefix="pickup"
                                         value={bookingData.pickupDetails}
-                                        onChange={(d) => updateBookingData({ pickupDetails: d })}
+                                        onChange={(d) =>
+                                            updateBookingData((prev) => ({ pickupDetails: d, dropoffDetails: buildingInfo(prev.dropoffDetails, d) }))
+                                        }
                                     />
                                 </div>
                                 <div className="route-divider" />
@@ -230,7 +247,9 @@ const Step1Route = () => {
                                     <LocationDetails
                                         prefix="dropoff"
                                         value={bookingData.dropoffDetails}
-                                        onChange={(d) => updateBookingData({ dropoffDetails: d })}
+                                        onChange={(d) => updateBookingData({ dropoffDetails: buildingInfo(d, bookingData.pickupDetails) })}
+                                        hideAccess={needsAccess(bookingData.pickupDetails?.floor)}
+                                        hideNotes
                                     />
                                 </div>
                             </>

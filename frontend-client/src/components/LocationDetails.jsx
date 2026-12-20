@@ -44,7 +44,8 @@ export const EMPTY_DETAILS = { unit: '', floor: '', elevator: null, notes: '' };
 export const detailsComplete = (d) => Boolean(d?.floor) && (!needsAccess(d.floor) || Boolean(d.elevator));
 
 /** Etaj, lift, apartament / unitate și note de acces pentru o adresă (pickup sau drop-off). */
-const LocationDetails = ({ prefix, value, onChange }) => {
+// hideAccess / hideNotes: „Same-building moving labor” — liftul și notele de acces țin de clădire, le cerem o singură dată
+const LocationDetails = ({ prefix, value, onChange, hideAccess = false, hideNotes = false }) => {
     const d = { ...EMPTY_DETAILS, ...value };
     const set = (patch) => onChange({ ...d, ...patch });
     const needsElevator = needsAccess(d.floor);
@@ -84,7 +85,7 @@ const LocationDetails = ({ prefix, value, onChange }) => {
                 </label>
             </div>
 
-            {needsElevator && (
+            {needsElevator && !hideAccess && (
                 <div className="loc-elevator" role="radiogroup" aria-label="Access type">
                     <span>Access type</span>
                     {[
@@ -105,6 +106,7 @@ const LocationDetails = ({ prefix, value, onChange }) => {
                 </div>
             )}
 
+            {!hideNotes && (
             <label className="loc-field">
                 <span>Access notes</span>
                 <input
@@ -115,6 +117,7 @@ const LocationDetails = ({ prefix, value, onChange }) => {
                     onChange={(e) => set({ notes: e.target.value })}
                 />
             </label>
+            )}
         </div>
     );
 };
