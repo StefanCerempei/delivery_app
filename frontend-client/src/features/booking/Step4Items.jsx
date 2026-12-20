@@ -55,6 +55,8 @@ const Step4Items = () => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [pinnedIds, shuffledDeck, customDefs]);
 
+    // Obiectele speciale găsite de server (pian, seif…): sugestia „We found” le folosește numele exact
+    const [specialItems, setSpecialItems] = useState(bookingData.special?.items || []);
     // Detectorul: ce a scris clientul în notițe și nu e încă bifat (sau e bifat cu o cantitate mai mică)
     const [debouncedNotes, setDebouncedNotes] = useState(notes);
     useEffect(() => {
@@ -69,18 +71,19 @@ const Step4Items = () => {
     // Scoaterea unui obiect contează doar cât timp notițele încă îl pomenesc: dacă clientul șterge
     // cuvântul și îl scrie din nou („piano”), obiectul revine
     useEffect(() => {
-        const mentioned = detectItems(debouncedNotes).map((d) => (BY_ID[d.id] || d.custom)?.label);
         setDismissed((d) => {
+            // și numele speciale scoase de client („Home Security Safe”) contează ca pomenite
+            const mentioned = detectItems(debouncedNotes, [...specialItems, ...d]).map((x) => (BY_ID[x.id] || x.custom)?.label);
             const keep = d.filter((label) => mentioned.includes(label));
             return keep.length === d.length ? d : keep;
         });
-    }, [debouncedNotes]);
+    }, [debouncedNotes, specialItems]);
     const suggestions = useMemo(
         () =>
-            detectItems(debouncedNotes).filter(
+            detectItems(debouncedNotes, specialItems).filter(
                 (d) => (BY_ID[d.id] || d.custom) && !dismissed.includes((BY_ID[d.id] || d.custom).label) && (items.find((it) => it.id === d.id)?.qty || 0) < d.qty
             ),
-        [debouncedNotes, items, dismissed]
+        [debouncedNotes, items, dismissed, specialItems]
     );
     const addSuggestions = () => {
         setPinnedIds((prev) => [...suggestions.map((d) => d.id).filter((id) => !prev.includes(id)), ...prev]);
@@ -127,7 +130,6 @@ const Step4Items = () => {
     // „Special Item Moving”: serverul verifică lista (pian, seif, hot tub… sau > 200 lbs) cu lista editabilă din dispecerat
     const heavy = false; // bifa „over 200 lbs” a fost scoasă
     const noPhotos = false; // opțiunea „Can't take photos now” a fost scoasă
-    const [specialItems, setSpecialItems] = useState(bookingData.special?.items || []);
     // „Did you mean Harpsichord?” — cuvinte scrise probabil greșit care ar fi obiecte speciale
     const [typos, setTypos] = useState([]);
     const [rejectedTypos, setRejectedTypos] = useState([]);

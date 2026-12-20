@@ -1784,7 +1784,16 @@ const PHRASES = Object.entries(SYNONYMS)
  * Obiectele găsite în text: [{ id, qty }] (cantitățile aceluiași obiect se adună).
  * „2 couches, a piano and 15 boxes” → [{sofa3, 2}, {piano_upright, 1}, {box_m, 15}]
  */
-export function detectItems(text) {
+// Cuvinte din numele obiectelor speciale care nu trebuie să apară în text („Oversized Framed Artwork (Special Crating)”)
+const SPECIAL_SKIP = new Set(['and', 'or', 'the', 'a', 'an', 'of', 'with', 'for', 'when', 'oversized', 'oversize']);
+const specialWords = (name) =>
+    [...new Set(String(name).replace(/\([^)]*\)/g, ' ').toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').replace(/-/g, ' ').split(/\s+/).filter((w) => w && !SPECIAL_SKIP.has(w)).map(singular))];
+
+/**
+ * special: numele obiectelor speciale găsite de server („Home Security Safe”). Dacă textul le conține, sugestia
+ * folosește exact acel nume (nu „Safe” generic), ca echipa să vadă ce a scris clientul.
+ */
+export function detectItems(text, special = []) {
     const tokens = String(text || '')
         .toLowerCase()
         .replace(/[^a-z0-9\s-]/g, ' ')
@@ -1795,6 +1804,45 @@ export function detectItems(text) {
     const used = new Array(tokens.length).fill(false);
     const found = new Map();
     const qualified = new Map();
+    const specialHits = []; // cuvintele obiectelor speciale găsite (pentru a nu le dubla ca obiecte proprii)
+
+    // 1) Numele din lista specială, întâi cele mai lungi
+    const specials = (Array.isArray(special) ? special : [])
+        .map((name) => ({ name: String(name).trim(), words: specialWords(name) }))
+        .filter((x) => x.name && x.words.length)
+        .sort((a, b) => b.words.length - a.words.length);
+    for (const { name, words } of specials) {
+        const span = words.length + 3;
+        for (let i = 0; i < norm.length; i++) {
+            if (used[i] || !words.includes(norm[i])) continue;
+            const pos = [];
+            for (const w of words) {
+                const at = norm.findIndex((t, j) => j >= i && j < i + span && t === w && !used[j] && !pos.includes(j));
+                if (at < 0) break;
+                pos.push(at);
+            }
+            if (pos.length !== words.length) continue;
+            pos.forEach((j) => (used[j] = true));
+            const first = Math.min(...pos);
+            let qty = 1;
+            for (let back = 1; back <= 3 && first - back >= 0; back++) {
+                const t = tokens[first - back];
+                if (/^\d{1,4}$/.test(t)) {
+                    if (!UNITS.has(tokens[first - back + 1])) qty = Math.min(200, Number(t));
+                    break;
+                }
+                if (NUMBER_WORDS[t] !== undefined) {
+                    qty = NUMBER_WORDS[t];
+                    break;
+                }
+            }
+            const item = customItem(name);
+            const prev = qualified.get(item.id);
+            qualified.set(item.id, { item, qty: (prev?.qty || 0) + qty });
+            specialHits.push(words);
+            break;
+        }
+    }
 
     for (let i = 0; i < tokens.length; i++) {
         if (used[i]) continue;
@@ -1862,8 +1910,10 @@ export function detectItems(text) {
         }
         if (!rest.length || rest.length > 3 || rest.some((w) => /\d/.test(w) || UNITS.has(w))) continue;
         if (rest.some((w) => STOP.has(w) || STOP.has(singular(w)))) continue;
-        // deja recunoscut în acest segment?
+        // deja recunoscut în acest segment (ca obiect din grilă sau ca obiect special)?
         if (detectKnown(seg)) continue;
+        const segNorm = words.map(singular);
+        if (specialHits.some((sw) => sw.every((w) => segNorm.includes(w)))) continue;
         const name = rest.map((w, i) => (i === rest.length - 1 && qty > 1 ? singular(w) : w)).join(' ');
         if (name.length < 3) continue;
         const item = customItem(name);
