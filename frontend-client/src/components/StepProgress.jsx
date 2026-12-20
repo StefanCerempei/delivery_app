@@ -13,6 +13,11 @@ const StepProgress = () => {
     const STEP_LABELS = special ? SPECIAL_LABELS : NORMAL_LABELS;
     // Pasul înapoi sare peste „Vehicle” la cererile speciale
     const backLabel = STEP_LABELS[special && currentStep === 4 ? 1 : currentStep - 2];
+    // Fără pasul „Vehicle” (Same-building moving labor / cerere specială): 4 pași în loc de 5
+    const noVehicle = special || Boolean(bookingData.sameBuilding);
+    const steps = noVehicle ? [1, 2, 4, 5] : [1, 2, 3, 4, 5];
+    const shownStep = Math.max(1, steps.indexOf(currentStep) + 1 || currentStep);
+    const backText = bookingData.sameBuilding && !special && currentStep === 4 ? 'Items' : backLabel;
 
     return (
         <div className="lugg-header">
@@ -22,7 +27,7 @@ const StepProgress = () => {
                         type="button"
                         className="step-back-btn"
                         onClick={prevStep}
-                        aria-label={`Back to ${backLabel}`}
+                        aria-label={`Back to ${backText}`}
                     >
                         <span className="step-back-icon" aria-hidden="true">
                             <svg viewBox="0 0 20 20" width="16" height="16" fill="none">
@@ -31,7 +36,7 @@ const StepProgress = () => {
                         </span>
                         <span className="step-back-text">
                             <span>Back</span>
-                            <small>{backLabel}</small>
+                            <small>{backText}</small>
                         </span>
                     </button>
                 ) : (
@@ -49,13 +54,13 @@ const StepProgress = () => {
                     )}
                 <span className="step-counter">
                     <span className="step-counter-label">{STEP_LABELS[currentStep - 1]} • </span>
-                    {currentStep}/5
+                    {shownStep}/{steps.length}
                 </span>
                 </span>
             </div>
 
             <div className="progress-segments">
-                {[1, 2, 3, 4, 5].map((step) => (
+                {steps.map((step) => (
                     <div
                         key={step}
                         className={`progress-segment ${
